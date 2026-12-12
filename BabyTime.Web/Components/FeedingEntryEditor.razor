@@ -1,0 +1,154 @@
+@using BabyTime.ViewModels
+@using Microsoft.AspNetCore.Components.Forms
+@inject UiText T
+
+<section class="feeding-editor" aria-labelledby="@headingId">
+    <div class="feeding-editor-heading">
+        <h3 id="@headingId" tabindex="-1" @ref="heading">@(Draft.Id is null ? T["FeedingManual"] : T["FeedingEdit"])</h3>
+        <button type="button" class="btn feeding-danger feeding-icon-button" aria-label="@T["Cancel"]" title="@T["Cancel"]" disabled="@Busy" @onclick="OnClose"><FeedingIcon Name="close" /></button>
+    </div>
+    @if (Error is not null)
+    {
+        <div class="app-alert app-alert-error" role="alert" tabindex="-1" @ref="errorElement">@Error</div>
+    }
+    <EditForm EditContext="editContext" OnValidSubmit="OnSave" FormName="feeding-entry">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="validation-summary" />
+        <fieldset class="feeding-editor-fields" disabled="@Busy">
+            <div class="feeding-fields">
+                <label class="span-2">@T["FeedingDateTime"]
+                    <InputDate Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="Draft.StartedLocal" step="any" />
+                </label>
+                <fieldset class="span-2 feeding-observation">
+                    <legend>@T["FeedingBreast"]</legend>
+                    <div class="feeding-manual-sides">
+                        <div>
+                            <button type="button" class="feeding-choice" aria-pressed="@(LeftSelected ? "true" : "false")"
+                                    @onclick="() => ToggleSide(BreastSide.Left)">@T["FeedingLeft"]</button>
+                            <label>@T["FeedingLeftMinutes"]
+                                <InputNumber TValue="decimal?" class="form-control" Value="Draft.LeftMinutes"
+                                             ValueChanged="SetLeftMinutes" ValueExpression="() => Draft.LeftMinutes" min="0" max="1440" step="0.01" />
+                            </label>
+                        </div>
+                        <div>
+                            <button type="button" class="feeding-choice" aria-pressed="@(RightSelected ? "true" : "false")"
+                                    @onclick="() => ToggleSide(BreastSide.Right)">@T["FeedingRight"]</button>
+                            <label>@T["FeedingRightMinutes"]
+                                <InputNumber TValue="decimal?" class="form-control" Value="Draft.RightMinutes"
+                                             ValueChanged="SetRightMinutes" ValueExpression="() => Draft.RightMinutes" min="0" max="1440" step="0.01" />
+                            </label>
+                        </div>
+                    </div>
+                    <p class="feeding-fields-hint">@T["FeedingOptionalDuration"]</p>
+                </fieldset>
+                @if (Draft.Sides == FeedingSides.Both)
+                {
+                    <label class="span-2" for="@lastSideId">@T["FeedingLastSide"]</label>
+                    <InputSelect id="@lastSideId" class="form-select span-2" @bind-Value="Draft.LastSide"><option value="Left">@T["FeedingLeft"]</option><option value="Right">@T["FeedingRight"]</option></InputSelect>
+                }
+                <fieldset class="span-2 feeding-observation">
+                    <legend>@T["FeedingSpitLabel"]</legend>
+                    <div class="feeding-choices">
+                        @foreach (var observation in Enum.GetValues<SpitUp>())
+                        {
+                            <button type="button" class="feeding-choice" aria-pressed="@(Draft.SpitUp == observation ? "true" : "false")" @onclick="() => Draft.SpitUp = observation">@T["FeedingSpit" + observation]</button>
+                        }
+                    </div>
+                </fieldset>
+                <FeedingDiaperChoices Label="@T["FeedingUrine"]" @bind-Value="Draft.Urine" />
+                <FeedingDiaperChoices Label="@T["FeedingStool"]" @bind-Value="Draft.Stool" />
+                <label>@T["FeedingTemperature"]
+                    <InputText class="form-control" @bind-Value="Draft.Temperature" inputmode="decimal" maxlength="5" placeholder="@T["FeedingTemperatureExample"]" />
+                </label>
+                <label class="span-2">@T["FeedingOptionalNotes"]<InputTextArea class="form-control" @bind-Value="Draft.Notes" maxlength="1000" rows="3" /></label>
+            </div>
+        </fieldset>
+        <div class="feeding-editor-actions">
+            <button class="btn feeding-add" type="submit" disabled="@Busy"><FeedingIcon Name="check" /> @(Busy ? T["FeedingSaving"] : T["Save"])</button>
+            @if (Draft.Id is null)
+            {
+                <button class="btn btn-soft" type="button" disabled="@Busy" @onclick="SaveAndNextAsync">@T["FeedingSaveAndNext"]</button>
+            }
+            <button class="btn feeding-danger" type="button" disabled="@Busy" @onclick="OnClose"><FeedingIcon Name="close" /> @T["Cancel"]</button>
+            @if (Draft.Id is not null)
+            {
+                <button class="btn feeding-danger feeding-editor-delete" type="button" disabled="@Busy" @onclick="OnAskDelete"><FeedingIcon Name="trash" /> @T["Delete"]</button>
+            }
+        </div>
+    </EditForm>
+    @if (ConfirmDelete)
+    {
+        <div class="feeding-delete-confirm" role="group" aria-label="@T["FeedingDeleteQuestion"]">
+            <p>@T["FeedingDeleteQuestion"]</p>
+            <button type="button" class="btn feeding-danger" disabled="@Busy" @onclick="OnDelete"><FeedingIcon Name="trash" /> @T["Delete"]</button>
+            <button type="button" class="btn btn-soft" disabled="@Busy" @onclick="OnKeep">@T["FeedingKeep"]</button>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public FeedingDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool ConfirmDelete { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnSaveAndNext { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnAskDelete { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+    [Parameter] public EventCallback OnKeep { get; set; }
+    private readonly string headingId = "feeding-editor-" + Guid.NewGuid().ToString("N");
+    private readonly string lastSideId = "feeding-last-side-" + Guid.NewGuid().ToString("N");
+    private ElementReference heading;
+    private ElementReference errorElement;
+    private string? previousError;
+    private bool focusError;
+    private EditContext editContext = default!;
+    private bool LeftSelected => Draft.Sides is FeedingSides.Left or FeedingSides.Both;
+    private bool RightSelected => Draft.Sides is FeedingSides.Right or FeedingSides.Both;
+
+    private void ToggleSide(BreastSide side)
+    {
+        if (side == BreastSide.Left && LeftSelected) Draft.LeftMinutes = null;
+        if (side == BreastSide.Right && RightSelected) Draft.RightMinutes = null;
+        SetSides(side == BreastSide.Left ? !LeftSelected : LeftSelected, side == BreastSide.Right ? !RightSelected : RightSelected);
+    }
+
+    private void SetLeftMinutes(decimal? minutes)
+    {
+        Draft.LeftMinutes = minutes;
+        if (minutes.HasValue) SetSides(true, RightSelected);
+    }
+
+    private void SetRightMinutes(decimal? minutes)
+    {
+        Draft.RightMinutes = minutes;
+        if (minutes.HasValue) SetSides(LeftSelected, true);
+    }
+
+    private void SetSides(bool left, bool right)
+    {
+        if (left && !LeftSelected) Draft.LastSide = BreastSide.Left;
+        if (right && !RightSelected) Draft.LastSide = BreastSide.Right;
+        Draft.Sides = (left, right) switch
+        {
+            (true, true) => FeedingSides.Both,
+            (true, false) => FeedingSides.Left,
+            (false, true) => FeedingSides.Right,
+            _ => FeedingSides.None
+        };
+    }
+
+    private Task SaveAndNextAsync() => editContext.Validate() ? OnSaveAndNext.InvokeAsync() : Task.CompletedTask;
+    protected override void OnParametersSet()
+    {
+        if (editContext?.Model != Draft) editContext = new EditContext(Draft);
+        focusError = Error is not null && Error != previousError;
+        previousError = Error;
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusError) { focusError = false; await errorElement.FocusAsync(); }
+        else if (firstRender) await heading.FocusAsync();
+    }
+}

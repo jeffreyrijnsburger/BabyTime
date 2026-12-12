@@ -1,0 +1,28 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@inject BabyTime.Services.UiText T
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex,nofollow,noarchive,noimageindex" />
+    <base href="/" />
+    <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="@($"css/site.css?v={typeof(Program).Assembly.GetName().Version}")" />
+    <HeadOutlet @rendermode="RenderMode.InteractiveServer" />
+    <link rel="icon" type="image/png" href="/images/babytime-mark.png" />
+</head>
+<body>
+    <Routes @rendermode="RenderMode.InteractiveServer" />
+    <div id="components-reconnect-modal" class="reconnect-modal" role="status" aria-live="polite">
+        <div class="reconnect-card">
+            <strong>@T["ReconnectTitle"]</strong>
+            <p class="reconnect-show">@T["ReconnectTrying"]</p>
+            <p class="reconnect-failed">@T["ReconnectFailed"]</p>
+            <p class="reconnect-rejected">@T["ReconnectRejected"]</p>
+        </div>
+    </div>
+    <script src="js/site.js"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

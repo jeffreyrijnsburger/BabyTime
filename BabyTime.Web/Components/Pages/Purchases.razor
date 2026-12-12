@@ -1,0 +1,362 @@
+@page "/aankopen"
+@page "/purchases"
+@inject ApplicationDbContext Db
+@inject UiText T
+
+<PageTitle>@T["Purchases"]</PageTitle>
+
+<div class="page-heading">
+    <h1>@T["ManagePurchases"]</h1>
+    <div class="page-actions">
+        <PdfExportLink Section="aankopen" />
+        <button class="btn btn-primary" @onclick="NewItem">@T["NewPurchase"]</button>
+    </div>
+</div>
+
+@if (message is not null)
+{
+    <div class="app-alert @message.CssClass" role="alert">
+        @message.Text
+    </div>
+}
+
+<section class="metric-grid purchase-summary">
+    <article class="metric">
+        <span>@T["EstimatedTotal"]</span>
+        <strong>@Money(TotalEstimated)</strong>
+    </article>
+    <article class="metric">
+        <span>@T["RemainingTotal"]</span>
+        <strong>@Money(RemainingTotal)</strong>
+    </article>
+</section>
+
+@if (editing is not null)
+{
+    <section class="panel edit-panel">
+        <EditForm Model="editing" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-summary" />
+            <div class="edit-grid">
+                <label>
+                    @T["Title"]
+                    <InputText class="form-control" @bind-Value="editing.Title" />
+                </label>
+                <label>
+                    @T["Category"]
+                    <InputSelect class="form-select" @bind-Value="editing.Category">
+                        @foreach (var category in Enum.GetValues<PurchaseCategory>())
+                        {
+                            <option value="@category">@Label(category)</option>
+                        }
+                    </InputSelect>
+                </label>
+                <label>
+                    @T["Price"]
+                    <InputNumber class="form-control" @bind-Value="editing.EstimatedPrice" />
+                </label>
+                <label>
+                    @T["Quantity"]
+                    <InputNumber class="form-control" @bind-Value="editing.Quantity" />
+                </label>
+                <label>
+                    @T["SortOrder"]
+                    <InputNumber class="form-control" @bind-Value="editing.SortOrder" />
+                </label>
+                <label class="check-row">
+                    <InputCheckbox @bind-Value="editing.IsPurchased" />
+                    <span>@T["Purchased"]</span>
+                </label>
+                <label class="span-2">
+                    @T["Notes"]
+                    <InputTextArea class="form-control" @bind-Value="editing.Notes" />
+                </label>
+            </div>
+            <div class="button-row">
+                <button class="btn btn-primary" type="submit">@T["Save"]</button>
+                <button class="btn btn-soft" type="button" @onclick="CancelEdit">@T["Cancel"]</button>
+            </div>
+        </EditForm>
+    </section>
+}
+
+<section class="checklist-list">
+    @foreach (var item in items)
+    {
+        <article class="task-card @(item.IsPurchased ? "task-done" : "task-open")">
+            <div class="task-main">
+                <div>
+                    <span class="pill">@Label(item.Category)</span>
+                    <h2>@item.Title</h2>
+                    @if (!string.IsNullOrWhiteSpace(item.Notes))
+                    {
+                        <p>@item.Notes</p>
+                    }
+                    @if (LinksFor(item.Id).Any())
+                    {
+                        <div class="link-list">
+                            @foreach (var link in LinksFor(item.Id))
+                            {
+                                <span>
+                                    <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Title</a>
+                                    <button class="link-delete" type="button" @onclick="() => DeleteLinkAsync(link.Id)">x</button>
+                                </span>
+                            }
+                        </div>
+                    }
+                    @if (linkEditorItemId == item.Id)
+                    {
+                        <div class="link-editor">
+                            <InputText class="form-control" @bind-Value="linkTitle" placeholder="@T["LinkTitle"]" />
+                            <InputText class="form-control" @bind-Value="linkUrl" placeholder="@T["LinkUrl"]" />
+                            <div class="button-row">
+                                <button class="btn btn-primary" @onclick="() => AddLinkAsync(item.Id)">@T["Save"]</button>
+                                <button class="btn btn-soft" @onclick="CancelLink">@T["Cancel"]</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="task-meta">
+                    <span>@T["Price"]: @Money(item.EstimatedPrice)</span>
+                    <span>@T["Quantity"]: @item.Quantity</span>
+                    <span>@T["Subtotal"]: @Money(item.EstimatedPrice * item.Quantity)</span>
+                    <span>@(item.IsPurchased ? T["Purchased"] : T["StillNeeded"])</span>
+                </div>
+            </div>
+            <div class="task-actions">
+                <button class="btn @(item.IsPurchased ? "btn-soft" : "btn-success")" @onclick="() => TogglePurchasedAsync(item.Id)">
+                    @(item.IsPurchased ? T["Reopen"] : T["Purchased"])
+                </button>
+                <button class="btn btn-soft" @onclick="() => EditAsync(item.Id)">@T["Edit"]</button>
+                <button class="btn btn-soft" @onclick="() => StartLink(item.Id)">@T["AddLink"]</button>
+                <ShareMenu Title="@item.Title" Text="@($"{T["Subtotal"]}: {Money(item.EstimatedPrice * item.Quantity)}")" Url="@($"/aankopen#{item.Id}")" />
+                <button class="btn btn-danger" @onclick="() => DeleteAsync(item.Id)">@T["Delete"]</button>
+            </div>
+        </article>
+    }
+</section>
+
+@code {
+    private List<PurchaseItem> items = [];
+    private List<RelatedLink> links = [];
+    private PurchaseItem? editing;
+    private AlertMessage? message;
+    private int? linkEditorItemId;
+    private string? linkTitle;
+    private string? linkUrl;
+
+    private decimal TotalEstimated => items.Sum(item => item.EstimatedPrice * item.Quantity);
+
+    private decimal RemainingTotal => items
+        .Where(item => !item.IsPurchased)
+        .Sum(item => item.EstimatedPrice * item.Quantity);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        items = await Db.PurchaseItems
+            .AsNoTracking()
+            .OrderBy(item => item.IsPurchased)
+            .ThenBy(item => item.Category)
+            .ThenBy(item => item.SortOrder)
+            .ThenBy(item => item.Title)
+            .ToListAsync();
+
+        var itemIds = items.Select(item => item.Id).ToArray();
+        links = await Db.RelatedLinks
+            .AsNoTracking()
+            .Where(link => link.OwnerType == RelatedLinkOwnerType.PurchaseItem && itemIds.Contains(link.OwnerId))
+            .OrderBy(link => link.SortOrder)
+            .ThenBy(link => link.Title)
+            .ToListAsync();
+    }
+
+    private void NewItem()
+    {
+        editing = new PurchaseItem
+        {
+            SortOrder = (items.Count + 1) * 10
+        };
+        message = null;
+    }
+
+    private async Task EditAsync(int id)
+    {
+        try
+        {
+            editing = await Db.PurchaseItems.AsNoTracking().FirstAsync(item => item.Id == id);
+            message = null;
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorUpdating"]);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (editing is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (editing.Id == 0)
+            {
+                Db.PurchaseItems.Add(editing);
+            }
+            else
+            {
+                var item = await Db.PurchaseItems.FirstAsync(item => item.Id == editing.Id);
+                item.Title = editing.Title;
+                item.Notes = editing.Notes;
+                item.Category = editing.Category;
+                item.EstimatedPrice = editing.EstimatedPrice;
+                item.Quantity = editing.Quantity;
+                item.IsPurchased = editing.IsPurchased;
+                item.SortOrder = editing.SortOrder;
+            }
+
+            await Db.SaveChangesAsync();
+            editing = null;
+            message = AlertMessage.Success(T["Saved"]);
+            await LoadAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorSaving"]);
+        }
+    }
+
+    private async Task TogglePurchasedAsync(int id)
+    {
+        try
+        {
+            var item = await Db.PurchaseItems.FirstAsync(item => item.Id == id);
+            item.IsPurchased = !item.IsPurchased;
+            await Db.SaveChangesAsync();
+            message = AlertMessage.Success(T["Updated"]);
+            await LoadAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorUpdating"]);
+        }
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        try
+        {
+            var item = await Db.PurchaseItems.FirstAsync(item => item.Id == id);
+            var itemLinks = await Db.RelatedLinks
+                .Where(link => link.OwnerType == RelatedLinkOwnerType.PurchaseItem && link.OwnerId == id)
+                .ToListAsync();
+            Db.RelatedLinks.RemoveRange(itemLinks);
+            Db.PurchaseItems.Remove(item);
+            await Db.SaveChangesAsync();
+            message = AlertMessage.Success(T["Deleted"]);
+            await LoadAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorDeleting"]);
+        }
+    }
+
+    private void CancelEdit()
+    {
+        editing = null;
+        message = null;
+    }
+
+    private IEnumerable<RelatedLink> LinksFor(int itemId) => links.Where(link => link.OwnerId == itemId);
+
+    private void StartLink(int itemId)
+    {
+        linkEditorItemId = itemId;
+        linkTitle = null;
+        linkUrl = null;
+        message = null;
+    }
+
+    private void CancelLink()
+    {
+        linkEditorItemId = null;
+        linkTitle = null;
+        linkUrl = null;
+    }
+
+    private async Task AddLinkAsync(int itemId)
+    {
+        var normalizedUrl = NormalizeUrl(linkUrl);
+        if (string.IsNullOrWhiteSpace(linkTitle) || normalizedUrl is null)
+        {
+            message = AlertMessage.Error(T["ErrorSaving"]);
+            return;
+        }
+
+        Db.RelatedLinks.Add(new RelatedLink
+        {
+            OwnerType = RelatedLinkOwnerType.PurchaseItem,
+            OwnerId = itemId,
+            Title = linkTitle.Trim(),
+            Url = normalizedUrl,
+            SortOrder = links.Count(link => link.OwnerId == itemId) * 10 + 10
+        });
+        await Db.SaveChangesAsync();
+        CancelLink();
+        message = AlertMessage.Success(T["Saved"]);
+        await LoadAsync();
+    }
+
+    private async Task DeleteLinkAsync(int linkId)
+    {
+        var link = await Db.RelatedLinks.FirstAsync(link => link.Id == linkId);
+        Db.RelatedLinks.Remove(link);
+        await Db.SaveChangesAsync();
+        message = AlertMessage.Success(T["Deleted"]);
+        await LoadAsync();
+    }
+
+    private static string? NormalizeUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        var candidate = url.Trim();
+        if (!candidate.Contains("://", StringComparison.Ordinal))
+        {
+            candidate = $"https://{candidate}";
+        }
+
+        return Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ? uri.ToString() : null;
+    }
+
+    private string Label(PurchaseCategory category) => category switch
+    {
+        PurchaseCategory.Verzorging => T.IsEnglish ? "Care" : "Verzorging",
+        PurchaseCategory.Kleding => T.IsEnglish ? "Clothing" : "Kleding",
+        PurchaseCategory.Slaapkamer => T.IsEnglish ? "Nursery" : "Slaapkamer",
+        PurchaseCategory.Onderweg => T.IsEnglish ? "On the go" : "Onderweg",
+        PurchaseCategory.Voeding => T.IsEnglish ? "Feeding" : "Voeding",
+        PurchaseCategory.Veiligheid => T.IsEnglish ? "Safety" : "Veiligheid",
+        _ => T.IsEnglish ? "General" : "Algemeen"
+    };
+
+    private string Money(decimal value) => value.ToString("C", System.Globalization.CultureInfo.GetCultureInfo(T.Culture));
+
+    private sealed record AlertMessage(string Text, string CssClass)
+    {
+        public static AlertMessage Success(string text) => new(text, "app-alert-success");
+
+        public static AlertMessage Error(string text) => new(text, "app-alert-error");
+    }
+}

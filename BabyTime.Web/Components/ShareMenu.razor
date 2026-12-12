@@ -1,0 +1,44 @@
+@inject IJSRuntime Js
+@inject NavigationManager Navigation
+@inject UiText T
+
+<div class="share-menu">
+    <button class="btn btn-soft" type="button" @onclick="Toggle">@T["Share"]</button>
+    @if (isOpen)
+    {
+        <div class="share-options">
+            <button type="button" @onclick="CopyAsync">@T["CopyLink"]</button>
+            <a href="@WhatsAppUrl" target="_blank" rel="noopener noreferrer">@T["ShareWhatsApp"]</a>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Text { get; set; }
+
+    [Parameter]
+    public string? Url { get; set; }
+
+    private bool isOpen;
+
+    private string ShareUrl => string.IsNullOrWhiteSpace(Url) ? Navigation.Uri : Navigation.ToAbsoluteUri(Url).ToString();
+
+    private string ShareText => string.IsNullOrWhiteSpace(Text) ? $"{Title}\n{ShareUrl}" : $"{Title}\n{Text}\n{ShareUrl}";
+
+    private string WhatsAppUrl => $"https://wa.me/?text={Uri.EscapeDataString(ShareText)}";
+
+    private void Toggle()
+    {
+        isOpen = !isOpen;
+    }
+
+    private async Task CopyAsync()
+    {
+        await Js.InvokeVoidAsync("babyTime.copyText", ShareText);
+        isOpen = false;
+    }
+}

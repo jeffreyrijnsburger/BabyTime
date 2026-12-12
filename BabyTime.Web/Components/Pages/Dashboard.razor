@@ -1,0 +1,259 @@
+@page "/"
+@inject BabyDashboardService DashboardService
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> Users
+@inject AuthenticationStateProvider AuthState
+@inject UiText T
+@inject TimeProvider Clock
+
+<PageTitle>@T["Dashboard"]</PageTitle>
+
+<div class="page-heading">
+    <h1>@T["Dashboard"]</h1>
+    <div class="page-actions">
+        <PdfExportLink Section="dossier" />
+        <a class="btn feeding-add" href="/voeding"><FeedingIcon Name="plus" /> @T["FeedingDashboard"]</a>
+    </div>
+</div>
+
+@if (summary is null)
+{
+    <p>...</p>
+}
+else
+{
+    @if (summary.Babies.Count == 0)
+    {
+        <section class="hero-panel">
+            <div>
+                <h2>@T["NoBabies"]</h2>
+            </div>
+            <a class="btn btn-primary align-self-center" href="/babyprofielen">@T["ManageBabies"]</a>
+        </section>
+    }
+    else
+    {
+        <section class="baby-dashboard-grid">
+            @foreach (var baby in summary.Babies)
+            {
+                <article class="hero-panel baby-summary">
+                    <div>
+                        <h2>@baby.BabyProfile.Nickname</h2>
+                        @if (!string.IsNullOrWhiteSpace(baby.BabyProfile.Notes))
+                        {
+                            <p>@baby.BabyProfile.Notes</p>
+                        }
+                    </div>
+                    @if (baby.BabyProfile.BirthDate is { } birth)
+                    {
+                        <div class="due-card baby-age-card">
+                            <span>@T["BabyAge"]</span>
+                            <strong>@T.FormatBabyAge(birth, Today)</strong>
+                            <span>@T["BabyBirthDate"]: @birth.ToString("d MMMM yyyy")</span>
+                        </div>
+                    }
+                    else
+                    {
+                        @if (baby.BabyProfile.DueDate is { } due)
+                        {
+                            <div class="due-card">
+                                @if (baby.Progress.DueStatus == DueDateStatus.Upcoming)
+                                {
+                                    <span>@T["DueCountdown"]</span>
+                                    <strong>@baby.Progress.DaysToDueDate</strong>
+                                    <span>@due.ToString("d MMMM yyyy")</span>
+                                }
+                                else
+                                {
+                                    <span>@T[baby.Progress.DueStatus == DueDateStatus.Today ? "BabyDueToday" : "BabyDuePassed"]</span>
+                                    <strong class="due-date-value">@due.ToString("d MMMM yyyy")</strong>
+                                }
+                            </div>
+                        }
+                        @if (baby.Progress.PregnancyWeek is { } week && baby.Progress.ProgressPercentage is { } percentage)
+                        {
+                            <div class="baby-metrics">
+                                <article class="metric">
+                                    <span>@T["PregnancyWeek"]</span>
+                                    <strong>@week</strong>
+                                </article>
+                                <article class="metric">
+                                    <span>@T["Progress"]</span>
+                                    <strong>@percentage.ToString("0")%</strong>
+                                    <div class="progress soft-progress" role="progressbar" aria-valuenow="@percentage.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-valuemin="0" aria-valuemax="100">
+                                        <div class="progress-bar" style="width:@percentage.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                                    </div>
+                                </article>
+                            </div>
+                        }
+                    }
+                </article>
+            }
+        </section>
+    }
+
+    <section class="metric-grid">
+        <article class="metric">
+            <span>@T["OpenItems"]</span>
+            <strong>@summary.OpenChecklistCount</strong>
+        </article>
+        <article class="metric warning">
+            <span>@T["OverdueItems"]</span>
+            <strong>@summary.OverdueChecklistCount</strong>
+        </article>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>@T["Memos"]</h2>
+            <PdfExportLink Section="dashboard" />
+        </div>
+        <div class="memo-form">
+            <InputTextArea class="form-control" @bind-Value="memoText" placeholder="@T["MemoPlaceholder"]" />
+            <button class="btn btn-primary" @onclick="AddMemoAsync">@T["AddMemo"]</button>
+        </div>
+        <div class="memo-grid">
+            @foreach (var memo in memos)
+            {
+                <article class="memo-card">
+                    <p>@memo.Text</p>
+                    <div>
+                        <span>@memo.CreatedByUser?.DisplayName</span>
+                        <span>@memo.CreatedAt.ToLocalTime().ToString("g")</span>
+                    </div>
+                    <button class="btn btn-soft" @onclick="() => DeleteMemoAsync(memo.Id)">@T["Delete"]</button>
+                </article>
+            }
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>@T["NextDue"]</h2>
+        @if (summary.NextDueItem is null)
+        {
+            <p>@T["NoNextDue"]</p>
+        }
+        else
+        {
+            <a class="next-item" href="/taken">
+                <strong>@summary.NextDueItem.Title</strong>
+                <span>@summary.NextDueItem.DueDate?.ToString("d")</span>
+            </a>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T["OpenItems"]</h2>
+        <div class="overview-task-list">
+            @foreach (var item in openItems)
+            {
+                <article class="overview-task">
+                    <div>
+                        <strong>@item.Title</strong>
+                        <span>@item.DueDate?.ToString("d")</span>
+                    </div>
+                    <label>
+                        @T["AssignedUser"]
+                        <select class="form-select" value="@AssignedValue(item.AssignedUserId)" @onchange="args => AssignAsync(item.Id, args.Value?.ToString())">
+                            <option value="@UnassignedValue">@T["Unassigned"]</option>
+                            @foreach (var user in users)
+                            {
+                                <option value="@user.Id">@user.DisplayName</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="overview-task-actions">
+                        <button class="btn btn-success" @onclick="() => DoneAsync(item.Id)">✓ @T["Done"]</button>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+
+    <a class="btn btn-soft" href="/babyprofielen">@T["ManageBabies"]</a>
+}
+
+@code {
+    private DateOnly Today => FeedingTime.Today(Clock.GetUtcNow());
+    private DashboardSummary? summary;
+    private List<ChecklistItem> openItems = [];
+    private List<ApplicationUser> users = [];
+    private List<DashboardMemo> memos = [];
+    private string? memoText;
+    private const string UnassignedValue = "__unassigned";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        summary = await DashboardService.GetSummaryAsync(Today);
+        users = await Users.Users.OrderBy(user => user.DisplayName).ToListAsync();
+        openItems = await Db.ChecklistItems
+            .AsNoTracking()
+            .Where(item => item.Status == ChecklistStatus.Open)
+            .OrderBy(item => item.DueDate ?? DateOnly.MaxValue)
+            .ThenBy(item => item.SortOrder)
+            .Take(8)
+            .ToListAsync();
+        memos = await Db.DashboardMemos
+            .AsNoTracking()
+            .Include(memo => memo.CreatedByUser)
+            .OrderByDescending(memo => memo.CreatedAt)
+            .Take(8)
+            .ToListAsync();
+    }
+
+    private async Task AssignAsync(int itemId, string? userId)
+    {
+        var item = await Db.ChecklistItems.FirstAsync(item => item.Id == itemId);
+        item.AssignedUserId = string.IsNullOrWhiteSpace(userId) || userId == UnassignedValue ? null : userId;
+        await Db.SaveChangesAsync();
+        await LoadAsync();
+    }
+
+    private async Task DoneAsync(int itemId)
+    {
+        var item = await Db.ChecklistItems.FirstAsync(item => item.Id == itemId);
+        item.Status = ChecklistStatus.Done;
+        item.CompletedDate = DateTimeOffset.UtcNow;
+        await Db.SaveChangesAsync();
+        await LoadAsync();
+    }
+
+    private static string AssignedValue(string? userId) => string.IsNullOrWhiteSpace(userId) ? UnassignedValue : userId;
+
+    private async Task AddMemoAsync()
+    {
+        if (string.IsNullOrWhiteSpace(memoText))
+        {
+            return;
+        }
+
+        var state = await AuthState.GetAuthenticationStateAsync();
+        var user = await Users.GetUserAsync(state.User);
+        if (user is null)
+        {
+            return;
+        }
+
+        Db.DashboardMemos.Add(new DashboardMemo
+        {
+            Text = memoText.Trim(),
+            CreatedByUserId = user.Id
+        });
+        await Db.SaveChangesAsync();
+        memoText = null;
+        await LoadAsync();
+    }
+
+    private async Task DeleteMemoAsync(int memoId)
+    {
+        var memo = await Db.DashboardMemos.FirstAsync(memo => memo.Id == memoId);
+        Db.DashboardMemos.Remove(memo);
+        await Db.SaveChangesAsync();
+        await LoadAsync();
+    }
+}

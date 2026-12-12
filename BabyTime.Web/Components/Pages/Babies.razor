@@ -1,0 +1,217 @@
+@page "/babyprofielen"
+@page "/babies"
+@inject ApplicationDbContext Db
+@inject UiText T
+@inject TimeProvider Clock
+
+<PageTitle>@T["BabyProfiles"]</PageTitle>
+
+<div class="page-heading">
+    <h1>@T["ManageBabies"]</h1>
+    <div class="page-actions">
+        <PdfExportLink Section="babyprofielen" />
+        <button class="btn btn-primary" @onclick="NewBaby">@T["NewBaby"]</button>
+    </div>
+</div>
+
+@if (message is not null)
+{
+    <div class="app-alert @message.CssClass" role="alert">
+        @message.Text
+    </div>
+}
+
+@if (editing is not null)
+{
+    <section class="panel edit-panel">
+        <EditForm Model="editing" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-summary" />
+            <div class="edit-grid">
+                <label>
+                    @T["Nickname"]
+                    <InputText class="form-control" @bind-Value="editing.Nickname" />
+                </label>
+                <label>
+                    @T["BabyBirthDate"]
+                    <InputDate class="form-control" @bind-Value="editing.BirthDate" max="@Today.ToString("yyyy-MM-dd")" />
+                </label>
+                <label>
+                    @T["PregnancyStartDate"]
+                    <InputDate class="form-control" @bind-Value="editing.PregnancyStartDate" />
+                </label>
+                <label>
+                    @T["BabyDueDate"]
+                    <InputDate class="form-control" @bind-Value="editing.DueDate" />
+                </label>
+                <label class="span-2">
+                    @T["Notes"]
+                    <InputTextArea class="form-control" @bind-Value="editing.Notes" />
+                </label>
+            </div>
+            <div class="button-row">
+                <button class="btn btn-primary" type="submit">@T["Save"]</button>
+                <button class="btn btn-soft" type="button" @onclick="Cancel">@T["Cancel"]</button>
+            </div>
+        </EditForm>
+    </section>
+}
+
+<section class="checklist-list">
+    @foreach (var baby in babies)
+    {
+        var progress = PregnancyCalculator.Calculate(baby, Today);
+        <article class="task-card baby-profile-card">
+            <div class="task-main">
+                <div>
+                    @if (baby.BirthDate is { } birth)
+                    {
+                        <span class="pill">@T.FormatBabyAge(birth, Today)</span>
+                    }
+                    else if (progress.PregnancyWeek is { } week)
+                    {
+                        <span class="pill">@T["PregnancyWeek"] @week</span>
+                    }
+                    <h2>@baby.Nickname</h2>
+                    @if (!string.IsNullOrWhiteSpace(baby.Notes))
+                    {
+                        <p>@baby.Notes</p>
+                    }
+                </div>
+                <div class="task-meta">
+                    @if (baby.BirthDate is { } birthDate)
+                    {
+                        <span>@T["BabyBirthDate"]: @birthDate.ToString("d")</span>
+                    }
+                    @if (baby.PregnancyStartDate is { } start)
+                    {
+                        <span>@T["PregnancyStartDate"]: @start.ToString("d")</span>
+                    }
+                    @if (baby.DueDate is { } due)
+                    {
+                        <span>@T["BabyDueDate"]: @due.ToString("d")</span>
+                        @if (baby.BirthDate is null && progress.DueStatus == DueDateStatus.Upcoming)
+                        {
+                            <span>@T["DueCountdown"]: @progress.DaysToDueDate</span>
+                        }
+                        else if (baby.BirthDate is null)
+                        {
+                            <span>@T[progress.DueStatus == DueDateStatus.Today ? "BabyDueToday" : "BabyDuePassed"]</span>
+                        }
+                    }
+                </div>
+            </div>
+            <div class="task-actions">
+                <button class="btn btn-soft" @onclick="() => EditAsync(baby.Id)">@T["Edit"]</button>
+            </div>
+        </article>
+    }
+</section>
+
+@code {
+    private DateOnly Today => FeedingTime.Today(Clock.GetUtcNow());
+    private List<BabyProfile> babies = [];
+    private BabyProfile? editing;
+    private AlertMessage? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        babies = await Db.BabyProfiles
+            .AsNoTracking()
+            .OrderBy(profile => profile.DueDate)
+            .ThenBy(profile => profile.Id)
+            .ToListAsync();
+    }
+
+    private void NewBaby()
+    {
+        editing = new BabyProfile { Nickname = T.IsEnglish ? "Little one" : "Kleintje" };
+        message = null;
+    }
+
+    private async Task EditAsync(int id)
+    {
+        try
+        {
+            editing = await Db.BabyProfiles.AsNoTracking().FirstAsync(profile => profile.Id == id);
+            message = null;
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorUpdating"]);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (editing is null)
+        {
+            return;
+        }
+
+        if (editing.DueDate is { } due && editing.PregnancyStartDate is { } start && due <= start)
+        {
+            message = AlertMessage.Error(T["BabyDatesInvalid"]);
+            return;
+        }
+
+        if (editing.BirthDate is { } birth)
+        {
+            if (birth > Today)
+            {
+                message = AlertMessage.Error(T["BabyBirthDateFuture"]);
+                return;
+            }
+
+            if (editing.PregnancyStartDate is { } started && birth < started)
+            {
+                message = AlertMessage.Error(T["BabyBirthDateInvalid"]);
+                return;
+            }
+        }
+
+        try
+        {
+            if (editing.Id == 0)
+            {
+                Db.BabyProfiles.Add(editing);
+            }
+            else
+            {
+                var profile = await Db.BabyProfiles.FirstAsync(profile => profile.Id == editing.Id);
+                profile.Nickname = editing.Nickname;
+                profile.PregnancyStartDate = editing.PregnancyStartDate;
+                profile.DueDate = editing.DueDate;
+                profile.BirthDate = editing.BirthDate;
+                profile.Notes = editing.Notes;
+            }
+
+            await Db.SaveChangesAsync();
+            editing = null;
+            message = AlertMessage.Success(T["Saved"]);
+            await LoadAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorSaving"]);
+        }
+    }
+
+    private void Cancel()
+    {
+        editing = null;
+        message = null;
+    }
+
+    private sealed record AlertMessage(string Text, string CssClass)
+    {
+        public static AlertMessage Success(string text) => new(text, "app-alert-success");
+
+        public static AlertMessage Error(string text) => new(text, "app-alert-error");
+    }
+}

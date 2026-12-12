@@ -1,0 +1,13 @@
+@model string
+@inject BabyTime.Services.UiText T
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T["AndroidApproveTitle"];
+}
+<section class="login-card">
+    <h1>@T["AndroidApproveTitle"]</h1>
+    <a class="btn btn-primary" id="android-continue" href="@Url.Action("Approve", "AndroidBrowser", new { flow = Model })">@T["AndroidApprove"]</a>
+</section>
+<script>
+    window.location.replace(document.getElementById("android-continue").href);
+</script>

@@ -1,0 +1,21 @@
+@model BabyTime.Controllers.AndroidBrowserController.Approval
+@inject BabyTime.Services.UiText T
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T["AndroidApproveTitle"];
+}
+<section class="login-card">
+    <div class="login-heading">
+        <img class="brand-mark" src="/images/babytime-mark.png" alt="" width="40" height="40" />
+        <h1>@T["AndroidApproveTitle"]</h1>
+    </div>
+    <p>@string.Format(T["AndroidApproveHint"], Model.Device)</p>
+    @if (Model.Account is { } account)
+    {
+        <p><strong>@account</strong></p>
+    }
+    <form method="post" action="/android/aanmelden" asp-antiforgery="true">
+        <input type="hidden" name="flow" value="@Model.Flow" />
+        <button type="submit" class="btn btn-primary">@T["AndroidApprove"]</button>
+    </form>
+</section>

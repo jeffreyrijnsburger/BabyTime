@@ -1,0 +1,18 @@
+@inject UiText T
+
+<fieldset class="feeding-observation">
+    <legend>@Label</legend>
+    <div class="feeding-choices">
+        @foreach (var observation in Enum.GetValues<DiaperObservation>())
+        {
+            <button type="button" class="feeding-choice" aria-pressed="@(Value == observation ? "true" : "false")"
+                    @onclick="() => ValueChanged.InvokeAsync(observation)">@T["FeedingDiaper" + observation]</button>
+        }
+    </div>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public DiaperObservation Value { get; set; }
+    [Parameter] public EventCallback<DiaperObservation> ValueChanged { get; set; }
+}

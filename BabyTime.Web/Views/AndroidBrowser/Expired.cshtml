@@ -1,0 +1,10 @@
+@inject BabyTime.Services.UiText T
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T["AndroidExpired"];
+}
+<section class="login-card">
+    <h1>@T["AndroidExpired"]</h1>
+    <p>@T["AndroidExpiredHint"]</p>
+    <a class="btn btn-primary" href="babytime://browser-auth">@T["AndroidOpen"]</a>
+</section>

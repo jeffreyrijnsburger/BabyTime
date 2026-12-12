@@ -1,0 +1,148 @@
+@page "/bestanden"
+@page "/files"
+@inject ApplicationDbContext Db
+@inject FileStorage Storage
+@inject UiText T
+
+<PageTitle>@T["Files"]</PageTitle>
+
+<div class="page-heading">
+    <h1>@T["FileLibrary"]</h1>
+    <div class="page-actions">
+        <PdfExportLink Section="bestanden" />
+        <label class="photo-upload-button">
+            <span class="btn btn-primary">@T["AddFile"]</span>
+            <InputFile OnChange="UploadFilesAsync" multiple />
+        </label>
+    </div>
+</div>
+
+@if (message is not null)
+{
+    <div class="app-alert @message.CssClass" role="alert">
+        @message.Text
+    </div>
+}
+
+@if (files.Count == 0)
+{
+    <section class="panel">
+        <p>@T["NoFiles"]</p>
+    </section>
+}
+else
+{
+    <section class="file-list">
+        @foreach (var file in files)
+        {
+            <article class="file-card">
+                <div class="file-icon" aria-hidden="true">@FileInitial(file.OriginalFileName)</div>
+                <div class="file-main">
+                    <a href="@DownloadUrl(file.Id)" target="_blank" rel="noopener noreferrer">@file.OriginalFileName</a>
+                    <div class="task-meta">
+                        <span>@FormatBytes(file.SizeBytes)</span>
+                        <span>@file.CreatedAt.ToLocalTime().ToString("g")</span>
+                    </div>
+                </div>
+                <div class="button-row">
+                    <a class="btn btn-soft" href="@DownloadUrl(file.Id)" target="_blank" rel="noopener noreferrer">@T["OpenFile"]</a>
+                    <ShareMenu Title="@file.OriginalFileName" Url="@DownloadUrl(file.Id)" />
+                    <button class="btn btn-danger" title="@T["DeleteHint"]" @onclick="() => DeleteFileAsync(file.Id)">@T["Delete"]</button>
+                </div>
+            </article>
+        }
+    </section>
+}
+
+@code {
+    private const int MaxUploadCount = 20;
+    private List<UploadedFile> files = [];
+    private AlertMessage? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        files = await Db.UploadedFiles
+            .AsNoTracking()
+            .OrderByDescending(file => file.CreatedAt)
+            .ToListAsync();
+    }
+
+    private async Task UploadFilesAsync(InputFileChangeEventArgs args)
+    {
+        try
+        {
+            foreach (var file in args.GetMultipleFiles(MaxUploadCount))
+            {
+                var stored = await Storage.SaveAsync(file);
+                Db.UploadedFiles.Add(new UploadedFile
+                {
+                    Path = stored.Path,
+                    OriginalFileName = stored.OriginalFileName,
+                    ContentType = stored.ContentType,
+                    SizeBytes = stored.SizeBytes
+                });
+            }
+
+            await Db.SaveChangesAsync();
+            message = AlertMessage.Success(T["FileUploaded"]);
+            await LoadAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorUploadingFile"]);
+        }
+    }
+
+    private async Task DeleteFileAsync(int id)
+    {
+        try
+        {
+            var file = await Db.UploadedFiles.FirstAsync(file => file.Id == id);
+            await Storage.DeleteAsync(file.Path);
+            Db.UploadedFiles.Remove(file);
+            await Db.SaveChangesAsync();
+            message = AlertMessage.Success(T["FileDeleted"]);
+            await LoadAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorDeleting"]);
+        }
+    }
+
+    private static string DownloadUrl(int id) => AppRoutes.Download(id);
+
+    private static string FileInitial(string fileName)
+    {
+        var extension = Path.GetExtension(fileName).TrimStart('.');
+        return string.IsNullOrWhiteSpace(extension)
+            ? "FILE"
+            : extension[..Math.Min(extension.Length, 4)].ToUpperInvariant();
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        string[] units = ["B", "KB", "MB", "GB"];
+        var value = (double)bytes;
+        var unit = 0;
+        while (value >= 1024 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+
+        return $"{value:0.#} {units[unit]}";
+    }
+
+    private sealed record AlertMessage(string Text, string CssClass)
+    {
+        public static AlertMessage Success(string text) => new(text, "app-alert-success");
+
+        public static AlertMessage Error(string text) => new(text, "app-alert-error");
+    }
+}

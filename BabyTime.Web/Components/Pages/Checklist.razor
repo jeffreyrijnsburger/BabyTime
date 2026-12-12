@@ -1,0 +1,575 @@
+@page "/taken"
+@page "/checklist"
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> Users
+@inject AuthenticationStateProvider AuthState
+@inject ChecklistPhotoStorage PhotoStorage
+@inject UiText T
+
+<PageTitle>@T["Checklist"]</PageTitle>
+
+<div class="page-heading">
+    <h1>@T["Checklist"]</h1>
+    <div class="page-actions">
+        <PdfExportLink Section="taken" />
+        <button class="btn btn-primary" @onclick="NewItem">@T["NewItem"]</button>
+    </div>
+</div>
+
+@if (message is not null)
+{
+    <div class="app-alert @message.CssClass" role="alert">
+        @message.Text
+    </div>
+}
+
+<section class="filters panel">
+    <h2>@T["Filters"]</h2>
+    <div class="filter-grid">
+        <label>
+            @T["Status"]
+            <InputSelect class="form-select" @bind-Value="statusFilter">
+                <option value="">@T["All"]</option>
+                @foreach (var status in Enum.GetValues<ChecklistStatus>())
+                {
+                    <option value="@status">@Label(status)</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            @T["Category"]
+            <InputSelect class="form-select" @bind-Value="categoryFilter">
+                <option value="">@T["All"]</option>
+                @foreach (var category in Enum.GetValues<ChecklistCategory>())
+                {
+                    <option value="@category">@Label(category)</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            @T["Priority"]
+            <InputSelect class="form-select" @bind-Value="priorityFilter">
+                <option value="">@T["All"]</option>
+                @foreach (var priority in Enum.GetValues<ChecklistPriority>())
+                {
+                    <option value="@priority">@Label(priority)</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            @T["AssignedUser"]
+            <InputSelect class="form-select" @bind-Value="assignedUserFilter">
+                <option value="">@T["All"]</option>
+                @foreach (var user in users)
+                {
+                    <option value="@user.Id">@user.DisplayName</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            @T["DueDate"]
+            <InputSelect class="form-select" @bind-Value="dueFilter">
+                <option value="">@T["AnyDate"]</option>
+                <option value="today">@T["Today"]</option>
+                <option value="week">@T["ThisWeek"]</option>
+                <option value="overdue">@T["Overdue"]</option>
+            </InputSelect>
+        </label>
+        <button class="btn btn-soft align-self-end" @onclick="LoadItemsAsync">@T["ApplyFilters"]</button>
+    </div>
+</section>
+
+@if (editing is { Id: 0 })
+{
+    <section class="panel edit-panel">
+        <ChecklistItemEditor
+            Item="editing"
+            Users="users"
+            OnSave="SaveAsync"
+            OnCancel="CancelEdit"
+            OnUploadPhoto="UploadEditingPhotoAsync"
+            OnRemovePhoto="RemoveEditingPhotoAsync" />
+    </section>
+}
+
+<section class="checklist-list">
+    @foreach (var item in items)
+    {
+        <article class="task-card @StatusCardClass(item.Status)">
+            <div class="task-main">
+                <div>
+                    <span class="pill">@Label(item.Category)</span>
+                    <h2>@item.Title</h2>
+                    <p>@item.Description</p>
+                    @if (!string.IsNullOrWhiteSpace(item.PhotoPath))
+                    {
+                        <img class="task-photo" src="@item.PhotoPath" alt="@item.PhotoFileName" />
+                    }
+                    @if (LinksFor(item.Id).Any())
+                    {
+                        <div class="link-list">
+                            @foreach (var link in LinksFor(item.Id))
+                            {
+                                <span>
+                                    <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Title</a>
+                                    <button class="link-delete" type="button" @onclick="() => DeleteLinkAsync(link.Id)">x</button>
+                                </span>
+                            }
+                        </div>
+                    }
+                    @if (linkEditorItemId == item.Id)
+                    {
+                        <div class="link-editor">
+                            <InputText class="form-control" @bind-Value="linkTitle" placeholder="@T["LinkTitle"]" />
+                            <InputText class="form-control" @bind-Value="linkUrl" placeholder="@T["LinkUrl"]" />
+                            <div class="button-row">
+                                <button class="btn btn-primary" title="@T["SaveHint"]" @onclick="() => AddLinkAsync(item.Id)">@T["Save"]</button>
+                                <button class="btn btn-soft" title="@T["CancelHint"]" @onclick="CancelLink">@T["Cancel"]</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="task-meta">
+                    <span class="status-badge @StatusBadgeClass(item.Status)">@StatusIcon(item.Status) @Label(item.Status)</span>
+                    <span class="priority-badge @PriorityBadgeClass(item.Priority)">@Label(item.Priority)</span>
+                    @if (item.DueDate is not null)
+                    {
+                        <span>@item.DueDate.Value.ToString("d")</span>
+                    }
+                    @if (item.AssignedUser is not null)
+                    {
+                        <span>@item.AssignedUser.DisplayName</span>
+                    }
+                    @if (item.CreatedByUser is not null)
+                    {
+                        <span>@T["CreatedBy"]: @item.CreatedByUser.DisplayName</span>
+                    }
+                    @if (item.CompletedDate is not null)
+                    {
+                        <span>@T["CompletedDate"]: @item.CompletedDate.Value.ToLocalTime().ToString("d")</span>
+                    }
+                </div>
+            </div>
+            <div class="task-actions">
+                @if (item.Status == ChecklistStatus.Done)
+                {
+                    <button class="btn btn-soft" title="@T["ReopenHint"]" @onclick="() => ReopenAsync(item.Id)">↺ @T["Reopen"]</button>
+                }
+                else
+                {
+                    <button class="btn btn-success" title="@T["DoneHint"]" @onclick="() => DoneAsync(item.Id)">✓ @T["Done"]</button>
+                }
+                <button class="btn btn-soft" title="@T["EditHint"]" @onclick="() => EditAsync(item.Id)">@(editing?.Id == item.Id ? T["Cancel"] : T["Edit"])</button>
+                <button class="btn btn-soft" title="@T["AddLinkHint"]" @onclick="() => StartLink(item.Id)">@T["AddLink"]</button>
+                <ShareMenu Title="@item.Title" Text="@item.Description" Url="@($"/taken#{item.Id}")" />
+                <button class="btn btn-soft" title="@T["ArchiveHint"]" @onclick="() => ArchiveAsync(item.Id)">□ @T["Archive"]</button>
+                <button class="btn btn-danger" title="@T["DeleteHint"]" @onclick="() => DeleteAsync(item.Id)">@T["Delete"]</button>
+            </div>
+            @if (editing?.Id == item.Id)
+            {
+                <div class="task-inline-editor">
+                    <ChecklistItemEditor
+                        Item="editing"
+                        Users="users"
+                        OnSave="SaveAsync"
+                        OnCancel="CancelEdit"
+                        OnUploadPhoto="UploadEditingPhotoAsync"
+                        OnRemovePhoto="RemoveEditingPhotoAsync" />
+                </div>
+            }
+        </article>
+    }
+</section>
+
+@code {
+    private List<ChecklistItem> items = [];
+    private List<RelatedLink> links = [];
+    private List<ApplicationUser> users = [];
+    private ChecklistItem? editing;
+    private ChecklistStatus? statusFilter = ChecklistStatus.Open;
+    private ChecklistCategory? categoryFilter;
+    private ChecklistPriority? priorityFilter;
+    private string? assignedUserFilter;
+    private string? dueFilter;
+    private AlertMessage? message;
+    private int? linkEditorItemId;
+    private string? linkTitle;
+    private string? linkUrl;
+
+    protected override async Task OnInitializedAsync()
+    {
+        users = await Users.Users.OrderBy(user => user.DisplayName).ToListAsync();
+        await LoadItemsAsync();
+    }
+
+    private async Task LoadItemsAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var weekEnd = today.AddDays(7);
+        var query = Db.ChecklistItems
+            .AsNoTracking()
+            .Include(item => item.AssignedUser)
+            .Include(item => item.CreatedByUser)
+            .AsQueryable();
+
+        if (statusFilter is not null)
+        {
+            query = query.Where(item => item.Status == statusFilter);
+        }
+
+        if (categoryFilter is not null)
+        {
+            query = query.Where(item => item.Category == categoryFilter);
+        }
+
+        if (priorityFilter is not null)
+        {
+            query = query.Where(item => item.Priority == priorityFilter);
+        }
+
+        if (!string.IsNullOrWhiteSpace(assignedUserFilter))
+        {
+            query = query.Where(item => item.AssignedUserId == assignedUserFilter);
+        }
+
+        query = dueFilter switch
+        {
+            "today" => query.Where(item => item.DueDate == today),
+            "week" => query.Where(item => item.DueDate >= today && item.DueDate <= weekEnd),
+            "overdue" => query.Where(item => item.DueDate < today && item.Status == ChecklistStatus.Open),
+            _ => query
+        };
+
+        items = await query
+            .OrderBy(item => item.Status)
+            .ThenBy(item => item.DueDate ?? DateOnly.MaxValue)
+            .ThenBy(item => item.SortOrder)
+            .ToListAsync();
+
+        var itemIds = items.Select(item => item.Id).ToArray();
+        links = await Db.RelatedLinks
+            .AsNoTracking()
+            .Where(link => link.OwnerType == RelatedLinkOwnerType.ChecklistItem && itemIds.Contains(link.OwnerId))
+            .OrderBy(link => link.SortOrder)
+            .ThenBy(link => link.Title)
+            .ToListAsync();
+    }
+
+    private async Task<string> CurrentUserIdAsync()
+    {
+        var state = await AuthState.GetAuthenticationStateAsync();
+        var user = await Users.GetUserAsync(state.User);
+        return user?.Id ?? throw new InvalidOperationException("Authenticated user not found.");
+    }
+
+    private async Task NewItem()
+    {
+        editing = new ChecklistItem
+        {
+            CreatedByUserId = await CurrentUserIdAsync(),
+            DueDate = DateOnly.FromDateTime(DateTime.Today).AddDays(7),
+            SortOrder = (items.Count + 1) * 10
+        };
+        message = null;
+    }
+
+    private async Task EditAsync(int id)
+    {
+        try
+        {
+            if (editing?.Id == id)
+            {
+                CancelEdit();
+                return;
+            }
+
+            var item = await Db.ChecklistItems.AsNoTracking().FirstAsync(item => item.Id == id);
+            editing = item;
+            linkEditorItemId = null;
+            message = null;
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorUpdating"]);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (editing is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (editing.Id == 0)
+            {
+                Db.ChecklistItems.Add(editing);
+            }
+            else
+            {
+                if (editing.Status == ChecklistStatus.Done && editing.CompletedDate is null)
+                {
+                    editing.CompletedDate = DateTimeOffset.UtcNow;
+                }
+
+                if (editing.Status != ChecklistStatus.Done)
+                {
+                    editing.CompletedDate = null;
+                }
+
+                var item = await Db.ChecklistItems.FirstAsync(item => item.Id == editing.Id);
+                item.Title = editing.Title;
+                item.Description = editing.Description;
+                item.Category = editing.Category;
+                item.Status = editing.Status;
+                item.Priority = editing.Priority;
+                item.DueDate = editing.DueDate;
+                item.PregnancyWeek = editing.PregnancyWeek;
+                item.AssignedUserId = string.IsNullOrWhiteSpace(editing.AssignedUserId) ? null : editing.AssignedUserId;
+                item.SortOrder = editing.SortOrder;
+                item.CompletedDate = editing.CompletedDate;
+                item.PhotoPath = editing.PhotoPath;
+                item.PhotoFileName = editing.PhotoFileName;
+            }
+
+            await Db.SaveChangesAsync();
+            editing = null;
+            message = AlertMessage.Success(T["Saved"]);
+            await LoadItemsAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorSaving"]);
+        }
+    }
+
+    private async Task UploadEditingPhotoAsync(InputFileChangeEventArgs args)
+    {
+        if (editing is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(editing.PhotoPath))
+            {
+                await PhotoStorage.DeleteAsync(editing.PhotoPath);
+            }
+
+            var photo = await PhotoStorage.SaveAsync(args.File);
+            editing.PhotoPath = photo.Path;
+            editing.PhotoFileName = photo.OriginalFileName;
+            message = AlertMessage.Success(T["PhotoUploaded"]);
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorUploadingPhoto"]);
+        }
+    }
+
+    private async Task RemoveEditingPhotoAsync()
+    {
+        if (editing is null)
+        {
+            return;
+        }
+
+        await PhotoStorage.DeleteAsync(editing.PhotoPath);
+        editing.PhotoPath = null;
+        editing.PhotoFileName = null;
+        message = AlertMessage.Success(T["PhotoRemoved"]);
+    }
+
+    private void CancelEdit()
+    {
+        editing = null;
+        message = null;
+    }
+
+    private async Task DoneAsync(int id)
+    {
+        await UpdateItemAsync(id, item =>
+        {
+            item.Status = ChecklistStatus.Done;
+            item.CompletedDate = DateTimeOffset.UtcNow;
+        });
+    }
+
+    private async Task ReopenAsync(int id)
+    {
+        await UpdateItemAsync(id, item =>
+        {
+            item.Status = ChecklistStatus.Open;
+            item.CompletedDate = null;
+        });
+    }
+
+    private async Task ArchiveAsync(int id)
+    {
+        await UpdateItemAsync(id, item => item.Status = ChecklistStatus.Archived);
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        try
+        {
+            var item = await Db.ChecklistItems.FirstAsync(item => item.Id == id);
+            var itemLinks = await Db.RelatedLinks
+                .Where(link => link.OwnerType == RelatedLinkOwnerType.ChecklistItem && link.OwnerId == id)
+                .ToListAsync();
+            Db.RelatedLinks.RemoveRange(itemLinks);
+            Db.ChecklistItems.Remove(item);
+            await Db.SaveChangesAsync();
+            message = AlertMessage.Success(T["Deleted"]);
+            await LoadItemsAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorDeleting"]);
+        }
+    }
+
+    private IEnumerable<RelatedLink> LinksFor(int itemId) => links.Where(link => link.OwnerId == itemId);
+
+    private void StartLink(int itemId)
+    {
+        linkEditorItemId = itemId;
+        linkTitle = null;
+        linkUrl = null;
+        message = null;
+    }
+
+    private void CancelLink()
+    {
+        linkEditorItemId = null;
+        linkTitle = null;
+        linkUrl = null;
+    }
+
+    private async Task AddLinkAsync(int itemId)
+    {
+        var normalizedUrl = NormalizeUrl(linkUrl);
+        if (string.IsNullOrWhiteSpace(linkTitle) || normalizedUrl is null)
+        {
+            message = AlertMessage.Error(T["ErrorSaving"]);
+            return;
+        }
+
+        Db.RelatedLinks.Add(new RelatedLink
+        {
+            OwnerType = RelatedLinkOwnerType.ChecklistItem,
+            OwnerId = itemId,
+            Title = linkTitle.Trim(),
+            Url = normalizedUrl,
+            SortOrder = links.Count(link => link.OwnerId == itemId) * 10 + 10
+        });
+        await Db.SaveChangesAsync();
+        CancelLink();
+        message = AlertMessage.Success(T["Saved"]);
+        await LoadItemsAsync();
+    }
+
+    private async Task DeleteLinkAsync(int linkId)
+    {
+        var link = await Db.RelatedLinks.FirstAsync(link => link.Id == linkId);
+        Db.RelatedLinks.Remove(link);
+        await Db.SaveChangesAsync();
+        message = AlertMessage.Success(T["Deleted"]);
+        await LoadItemsAsync();
+    }
+
+    private static string? NormalizeUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        var candidate = url.Trim();
+        if (!candidate.Contains("://", StringComparison.Ordinal))
+        {
+            candidate = $"https://{candidate}";
+        }
+
+        return Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ? uri.ToString() : null;
+    }
+
+    private async Task UpdateItemAsync(int id, Action<ChecklistItem> update)
+    {
+        try
+        {
+            var item = await Db.ChecklistItems.FirstAsync(item => item.Id == id);
+            update(item);
+            await Db.SaveChangesAsync();
+            message = AlertMessage.Success(T["Updated"]);
+            await LoadItemsAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorUpdating"]);
+        }
+    }
+
+    private string Label(ChecklistCategory category) => category switch
+    {
+        ChecklistCategory.NaGeboorte => T.IsEnglish ? "After birth" : "Na geboorte",
+        ChecklistCategory.Medisch => T.IsEnglish ? "Medical" : "Medisch",
+        ChecklistCategory.Administratie => T.IsEnglish ? "Administration" : "Administratie",
+        ChecklistCategory.Spullen => T.IsEnglish ? "Supplies" : "Spullen",
+        ChecklistCategory.Babykamer => T.IsEnglish ? "Nursery" : "Babykamer",
+        ChecklistCategory.Geboorte => T.IsEnglish ? "Birth" : "Geboorte",
+        _ => T.IsEnglish ? "General" : "Algemeen"
+    };
+
+    private string Label(ChecklistStatus status) => status switch
+    {
+        ChecklistStatus.Done => T.IsEnglish ? "Done" : "Klaar",
+        ChecklistStatus.Archived => T.IsEnglish ? "Archived" : "Gearchiveerd",
+        _ => T.IsEnglish ? "Open" : "Open"
+    };
+
+    private string Label(ChecklistPriority priority) => priority switch
+    {
+        ChecklistPriority.Low => T.IsEnglish ? "Low" : "Laag",
+        ChecklistPriority.High => T.IsEnglish ? "High" : "Hoog",
+        _ => T.IsEnglish ? "Normal" : "Normaal"
+    };
+
+    private static string StatusCardClass(ChecklistStatus status) => status switch
+    {
+        ChecklistStatus.Done => "task-done",
+        ChecklistStatus.Archived => "task-archived",
+        _ => "task-open"
+    };
+
+    private static string StatusBadgeClass(ChecklistStatus status) => status switch
+    {
+        ChecklistStatus.Done => "status-done",
+        ChecklistStatus.Archived => "status-archived",
+        _ => "status-open"
+    };
+
+    private static string StatusIcon(ChecklistStatus status) => status switch
+    {
+        ChecklistStatus.Done => "✓",
+        ChecklistStatus.Archived => "□",
+        _ => "○"
+    };
+
+    private static string PriorityBadgeClass(ChecklistPriority priority) => priority switch
+    {
+        ChecklistPriority.High => "priority-high",
+        ChecklistPriority.Low => "priority-low",
+        _ => "priority-normal"
+    };
+
+    private sealed record AlertMessage(string Text, string CssClass)
+    {
+        public static AlertMessage Success(string text) => new(text, "app-alert-success");
+
+        public static AlertMessage Error(string text) => new(text, "app-alert-error");
+    }
+}

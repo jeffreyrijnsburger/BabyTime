@@ -1,0 +1,107 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@using System.Reflection
+@using System.Security.Claims
+@inject UiText T
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthState
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+
+<div class="app-shell @(themeStyle is null ? null : "custom-theme")" style="@themeStyle">
+    <header class="topbar">
+        <a class="brand" href="/">
+            <img class="brand-mark" src="/images/babytime-mark.png" alt="" width="40" height="40" />
+            <span>
+                <strong>@T["AppName"]</strong>
+                <small>@T["Private"]</small>
+            </span>
+        </a>
+
+        <button class="menu-toggle" type="button" aria-label="@T["Menu"]" aria-expanded="@(menuOpen ? "true" : "false")" @onclick="ToggleMenu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <div class="top-menu @(menuOpen ? "is-open" : null)">
+            <nav class="main-nav" aria-label="@T["Menu"]">
+                <NavLink href="/" Match="NavLinkMatch.All" @onclick="CloseMenu">@T["Dashboard"]</NavLink>
+                <NavLink href="/voeding" @onclick="CloseMenu">@T["Feeding"]</NavLink>
+                <NavLink href="@AppRoutes.Weight" @onclick="CloseMenu">@T["Weight"]</NavLink>
+                <NavLink href="/babyprofielen" @onclick="CloseMenu">@T["BabyProfiles"]</NavLink>
+                <NavLink href="/taken" @onclick="CloseMenu">@T["Checklist"]</NavLink>
+                <NavLink href="/aankopen" @onclick="CloseMenu">@T["Purchases"]</NavLink>
+                <NavLink href="/fotos" @onclick="CloseMenu">@T["Photos"]</NavLink>
+                <NavLink href="/bestanden" @onclick="CloseMenu">@T["Files"]</NavLink>
+                <NavLink href="/chat" @onclick="CloseMenu">@T["Chat"]</NavLink>
+            </nav>
+
+            <div class="top-actions">
+                <NavLink class="language-link" href="@AppRoutes.Settings" @onclick="CloseMenu">@T["Settings"]</NavLink>
+                <a class="language-link" href="@LanguageUrl(T.IsEnglish ? "nl-NL" : "en-US")">@(T.IsEnglish ? "NL" : "EN")</a>
+                <form method="post" action="/uitloggen">
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-soft">@T["Logout"]</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="content">
+        @Body
+    </main>
+
+    <footer class="app-footer">
+        <span>@T["Version"] @AppVersion</span>
+    </footer>
+</div>
+
+@code {
+    private bool menuOpen;
+    private string? themeStyle;
+    private bool linkedAndroid;
+    private static readonly string AppVersion = typeof(Program).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+        .InformationalVersion?.Split('+')[0] ?? "0.0.0";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        var id = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        linkedAndroid = user.HasClaim(claim => claim.Type == TrustedAndroidSessions.DeviceClaim);
+        if (linkedAndroid) AuthState.AuthenticationStateChanged += DeviceAuthenticationChanged;
+        if (id is null) return;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var color = await db.Users.AsNoTracking().Where(user => user.Id == id)
+            .Select(user => user.ThemeColor).SingleOrDefaultAsync();
+        themeStyle = AccountTheme.Style(color);
+    }
+
+    private void DeviceAuthenticationChanged(Task<AuthenticationState> state) => _ = InvokeAsync(async () =>
+    {
+        if ((await state).User.Identity?.IsAuthenticated != true)
+            Navigation.NavigateTo(AppRoutes.Login, forceLoad: true, replace: true);
+    });
+
+    public void Dispose()
+    {
+        if (linkedAndroid) AuthState.AuthenticationStateChanged -= DeviceAuthenticationChanged;
+    }
+
+    private void ToggleMenu()
+    {
+        menuOpen = !menuOpen;
+    }
+
+    private void CloseMenu()
+    {
+        menuOpen = false;
+    }
+
+    private string LanguageUrl(string culture)
+    {
+        var current = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+        return $"/taal?culture={culture}&returnUrl={Uri.EscapeDataString(current)}";
+    }
+}

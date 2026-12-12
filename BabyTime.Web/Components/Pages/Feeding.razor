@@ -1,0 +1,238 @@
+@page "/voeding"
+@page "/voeding/week"
+@page "/voeding/maand"
+@page "/feeding"
+@implements IAsyncDisposable
+@using BabyTime.ViewModels
+@inject FeedingService Feedings
+@inject AuthenticationStateProvider AuthState
+@inject UiText T
+@inject TimeProvider Clock
+@inject ILogger<Feeding> Logger
+@inject NavigationManager Navigation
+
+<PageTitle>@T["Feeding"]</PageTitle>
+
+<div class="feeding-page">
+    <header class="feeding-page-heading">
+        <h1>@T["Feeding"]</h1>
+        @if (overview?.Babies.Count > 1)
+        {
+            <label class="feeding-baby-picker"><span>@T["Baby"]</span>
+                <select class="form-select" value="@babyId" @onchange="SelectBabyAsync" disabled="@ControlsLocked">
+                    @foreach (var baby in overview.Babies) { <option value="@baby.Id">@baby.Nickname</option> }
+                </select>
+            </label>
+        }
+        else if (overview?.Babies.FirstOrDefault() is { } baby)
+        {
+            <span class="feeding-baby-name">@baby.Nickname</span>
+        }
+        <PdfExportLink Section="voeding" />
+    </header>
+
+    @if (DisplayError is not null && draft is null)
+    {
+        <div class="app-alert app-alert-error" role="alert" tabindex="-1" @ref="errorElement">@DisplayError <button class="btn btn-soft" disabled="@busy" @onclick="RefreshAsync">@T["Refresh"]</button></div>
+    }
+    @if (overview is null)
+    {
+        <p role="status">@T["FeedingLoading"]</p>
+    }
+    else if (overview.Babies.Count == 0)
+    {
+        <section class="feeding-surface"><h2>@T["NoBabies"]</h2><p>@T["FeedingCreateBaby"]</p><a class="btn feeding-add" href="/babyprofielen"><FeedingIcon Name="plus" /> @T["NewBaby"]</a></section>
+    }
+    else
+    {
+        <div class="feeding-workspace">
+            <aside class="feeding-current" aria-label="@T["FeedingCurrentSection"]">
+                <section class="feeding-surface feeding-timer" aria-labelledby="timer-heading" aria-busy="@(busy ? "true" : "false")">
+                    @if (overview.Active is { } active)
+                    {
+                        <div class="feeding-timer-heading">
+                            <h2 id="timer-heading">@(active.ActiveSide is null ? T["FeedingPaused"] : T["FeedingInProgress"])</h2>
+                            <span>@T["FeedingStarted"] @Local(active.StartedAt).ToString("HH:mm")</span>
+                        </div>
+                        <div class="feeding-live-total"><strong>@Duration(active.Duration(BreastSide.Left, now) + active.Duration(BreastSide.Right, now))</strong><span>@T["FeedingDrinkingTime"]</span></div>
+                        <div class="feeding-sides">
+                            @foreach (var side in Enum.GetValues<BreastSide>())
+                            {
+                                var running = active.ActiveSide == side;
+                                <button type="button" class="feeding-side @(running ? "is-running" : null)" aria-pressed="@(running ? "true" : "false")" disabled="@(busy || running)" @onclick="() => SelectSideAsync(side)">
+                                    <span class="feeding-side-label">@Side(side)<strong>@Duration(active.Duration(side, now))</strong></span>
+                                    <span class="feeding-side-action">@(running ? T["FeedingTimerRunning"] : active.ActiveSide is null ? T["FeedingResumeHere"] : T["FeedingSwitchHere"])</span>
+                                </button>
+                            }
+                        </div>
+                        <div class="feeding-timer-actions">
+                            @if (active.ActiveSide is not null)
+                            {
+                                <button class="btn btn-soft" disabled="@busy" @onclick="() => TimerAsync(FeedingAction.Pause)"><FeedingIcon Name="pause" /> @T["FeedingPause"]</button>
+                            }
+                            <button class="btn feeding-finish" disabled="@busy" @onclick="() => TimerAsync(FeedingAction.Finish)"><FeedingIcon Name="check" /> @T["FeedingFinishShort"]</button>
+                        </div>
+                        <div class="feeding-timer-footer"><span>@T["FeedingSavedAutomatically"]</span><button type="button" class="feeding-text-button feeding-danger-text" disabled="@busy" @onclick="() => AskDelete(active.Id)">@T["FeedingDiscardShort"]</button></div>
+                        @if (deleteId == active.Id)
+                        {
+                            <div class="feeding-delete-confirm"><p>@T["FeedingDeleteQuestion"]</p><button type="button" class="btn feeding-danger" disabled="@busy" @onclick="() => DeleteAsync(active)"><FeedingIcon Name="trash" /> @T["Delete"]</button><button type="button" class="btn btn-soft" @onclick="CancelDelete">@T["FeedingKeep"]</button></div>
+                        }
+                    }
+                    else
+                    {
+                        <h2 id="timer-heading">@T["FeedingStart"]</h2>
+                        <p class="feeding-start-hint">@T["FeedingStartHint"]</p>
+                        <div class="feeding-start-buttons">
+                            @foreach (var side in Enum.GetValues<BreastSide>())
+                            {
+                                <button type="button" class="btn feeding-add feeding-start-side" disabled="@busy" @onclick="() => SelectSideAsync(side)"><FeedingIcon Name="plus" /> @T[side == BreastSide.Left ? "FeedingStartLeft" : "FeedingStartRight"]</button>
+                            }
+                        </div>
+                    }
+                </section>
+
+                @if (overview.Last is { } last)
+                {
+                    <section class="feeding-last" aria-labelledby="last-feeding-heading">
+                        <div class="feeding-section-heading"><h2 id="last-feeding-heading">@T["FeedingLast"]</h2><span>@Ago(last.StartedAt)</span></div>
+                        <div class="feeding-last-facts"><strong>@Local(last.StartedAt).ToString(FeedingTime.Today(last.StartedAt) == FeedingTime.Today(now) ? "HH:mm" : "d MMM HH:mm")</strong><span>@EntryDuration(last)</span><span>@T["FeedingEndedOn"] <strong>@Side(last.LastSide).ToLower()</strong></span></div>
+                        <button type="button" class="feeding-text-button" disabled="@ControlsLocked" @onclick="() => EditEntry(last)"><FeedingIcon Name="edit" /> @T["FeedingAddObservations"]</button>
+                        @if ((last.SpitUp == SpitUp.NotRecorded && dismissedSpitId != last.Id) || (observationId == last.Id && lastObservation))
+                        {
+                            <fieldset class="feeding-observation feeding-last-observation">
+                                <legend>@T["FeedingSpitQuestion"]</legend>
+                                <div class="feeding-choices">
+                                    @foreach (var observation in new[] { SpitUp.None, SpitUp.Yes, SpitUp.Small, SpitUp.Large })
+                                    {
+                                        <button type="button" class="feeding-choice" aria-pressed="@(last.SpitUp == observation ? "true" : "false")" disabled="@(busy || draft is not null)" @onclick="() => ObserveAsync(last, observation)">@Observation(observation)</button>
+                                    }
+                                </div>
+                                <button type="button" class="feeding-text-button feeding-later" @onclick="() => DismissObservation(last.Id)">@T["FeedingLater"]</button>
+                            </fieldset>
+                        }
+                        else
+                        {
+                            <button type="button" class="feeding-observation-link" disabled="@(busy || draft is not null)" @onclick="() => OpenObservation(last.Id, true)"><span>@T["FeedingSpitLabel"]</span> <strong>@ObservationSummary(last.SpitUp)</strong><span class="feeding-observation-edit">@T["Edit"]</span></button>
+                        }
+                    </section>
+                }
+            </aside>
+
+            <section class="feeding-overview" aria-labelledby="overview-heading" aria-busy="@(busy ? "true" : "false")">
+                <div class="feeding-section-heading feeding-overview-heading">
+                    <h2 id="overview-heading">@T["FeedingOverview"]</h2>
+                    <button class="btn feeding-add" disabled="@ControlsLocked" @onclick="NewEntry"><FeedingIcon Name="plus" /> @T["FeedingManual"]</button>
+                </div>
+                @if (draft is not null && (draft.Id is null || DetachedEditor))
+                {
+                    <FeedingEntryEditor @key="editorKey" Draft="draft" Busy="busy" Error="@DisplayError" OnSave="SaveDraftAsync" OnSaveAndNext="SaveAndNextAsync" OnClose="CloseEditor" ConfirmDelete="@(draft.Id is not null && deleteId == draft.Id)" OnAskDelete="AskDeleteDraft" OnKeep="CancelDelete" OnDelete="DeleteDraftAsync" />
+                }
+                <div class="feeding-segmented feeding-periods" role="group" aria-label="@T["FeedingPeriod"]">
+                    @foreach (var period in Enum.GetValues<FeedingPeriod>())
+                    {
+                        <button type="button" aria-pressed="@(selectedPeriod == period ? "true" : "false")" disabled="@ControlsLocked" @onclick="() => SelectPeriodAsync(period)">@T["FeedingPeriod" + period]</button>
+                    }
+                </div>
+                <div class="feeding-period-navigation">
+                    <button class="btn btn-soft feeding-icon-button" aria-label="@T["FeedingPreviousPeriod"]" title="@T["FeedingPreviousPeriod"]" disabled="@ControlsLocked" @onclick="() => ChangePeriodAsync(-1)"><FeedingIcon Name="left" /></button>
+                    <label class="feeding-date-picker"><span>@PeriodLabel</span><input aria-label="@T["FeedingHistoryDate"]" type="date" class="form-control" value="@anchorDate.ToString("yyyy-MM-dd")" max="@FeedingTime.Today(now).ToString("yyyy-MM-dd")" disabled="@ControlsLocked" @onchange="ChangeDateAsync" /></label>
+                    <button class="btn btn-soft feeding-icon-button" aria-label="@T["FeedingNextPeriod"]" title="@T["FeedingNextPeriod"]" disabled="@(ControlsLocked || Window.End > FeedingTime.Today(now))" @onclick="() => ChangePeriodAsync(1)"><FeedingIcon Name="right" /></button>
+                    <button class="btn btn-soft feeding-current-period" disabled="@ControlsLocked" @onclick="TodayAsync">@T["FeedingCurrent" + selectedPeriod]</button>
+                </div>
+                <fieldset class="feeding-filters" disabled="@ControlsLocked">
+                    <legend class="visually-hidden">@T["Filters"]</legend>
+                    <div><label for="feeding-side-filter">@T["FeedingBreast"]</label><select id="feeding-side-filter" class="form-select" value="@sideFilter" @onchange="ChangeSideFilter">
+                        @foreach (var side in Enum.GetValues<FeedingSideFilter>()) { <option value="@side">@T["FeedingFilterSide" + side]</option> }
+                    </select></div>
+                    <div><label for="feeding-spit-filter">@T["FeedingSpitLabel"]</label><select id="feeding-spit-filter" class="form-select" value="@spitFilter" @onchange="ChangeSpitFilter">
+                        @foreach (var spit in Enum.GetValues<FeedingSpitFilter>()) { <option value="@spit">@T["FeedingFilterSpit" + spit]</option> }
+                    </select></div>
+                    <div class="feeding-search"><label for="feeding-note-search">@T["FeedingSearchNotes"]</label><input id="feeding-note-search" class="form-control" type="search" maxlength="160" value="@search" @oninput="SearchChanged" placeholder="@T["FeedingSearchPlaceholder"]" /></div>
+                </fieldset>
+                @if (Filters.IsActive)
+                {
+                    <div class="feeding-filter-summary"><span>@string.Format(T["FeedingFilteredCount"], report?.Entries.Count ?? 0, report?.TotalEntries ?? 0)</span><button class="feeding-text-button" disabled="@ControlsLocked" @onclick="ResetFilters">@T["FeedingResetFilters"]</button></div>
+                }
+                @if (draft is not null) { <p class="feeding-editing-hint">@T["FeedingFinishEditingHint"]</p> }
+                @if (report is { } data)
+                {
+                    <dl class="feeding-summary">
+                        <div><dt>@T["FeedingNumber"]</dt><dd>@data.Entries.Count(x => x.HasFeeding)</dd></div>
+                        <div><dt>@T["FeedingDrinkingTime"]</dt><dd>@HumanDuration(data.LeftMilliseconds + data.RightMilliseconds)</dd></div>
+                        <div><dt>@T["FeedingWithSpitUp"]</dt><dd>@data.SpitUpCount <small>@string.Format(T["FeedingUnknownCount"], data.NotRecordedCount)</small></dd></div>
+                        <div><dt>@T["FeedingWetDiapers"]</dt><dd>@data.Entries.Count(x => x.Urine == DiaperObservation.Yes)</dd></div>
+                        <div><dt>@T["FeedingStoolDiapers"]</dt><dd>@data.Entries.Count(x => x.Stool == DiaperObservation.Yes)</dd></div>
+                    </dl>
+                    <FeedingChart Report="data" Disabled="ControlsLocked" Today="FeedingTime.Today(now)" OnDaySelected="SelectDayAsync" />
+                    <section class="feeding-history" aria-labelledby="history-heading">
+                        <div class="feeding-section-heading"><h3 id="history-heading">@T["FeedingHistory"]</h3><span>@data.Entries.Count @T[data.Entries.Count == 1 ? "FeedingEntryOne" : "FeedingEntries"]</span></div>
+                        @if (data.Entries.Count == 0)
+                        {
+                            <div class="feeding-empty"><h4>@T[Filters.IsActive ? "FeedingFilteredEmpty" : "FeedingPeriodEmpty"]</h4><p>@T[Filters.IsActive ? "FeedingFilteredEmptyHint" : "FeedingEmptyHint"]</p></div>
+                        }
+                        else
+                        {
+                            @foreach (var group in data.Entries.Take(visibleEntries).GroupBy(x => FeedingTime.Today(x.StartedAt)))
+                            {
+                                @if (selectedPeriod != FeedingPeriod.Day)
+                                {
+                                    <div class="feeding-day-heading"><h4>@group.Key.ToString("dddd d MMMM")</h4><button class="feeding-text-button" disabled="@ControlsLocked" @onclick="() => SelectDayAsync(group.Key)">@T["FeedingViewDay"]</button></div>
+                                }
+                                <ol class="feeding-log">
+                                    @foreach (var feeding in group)
+                                    {
+                                        <li class="feeding-log-entry" @key="feeding.Id">
+                                            <div class="feeding-log-main">
+                                                <time datetime="@feeding.StartedAt.ToString("O")">@Local(feeding.StartedAt).ToString("HH:mm")</time>
+                                                <div class="feeding-log-details">
+                                                    <strong>@SideSummary(feeding)
+                                                        @if (feeding.HasFeeding) { <span>@EntryDuration(feeding)</span> }
+                                                    </strong>
+                                                    @if (feeding.LeftMilliseconds > 0 || feeding.RightMilliseconds > 0 || feeding.CreatedByUser is not null)
+                                                    {
+                                                        <span class="feeding-entry-details">
+                                                            @if (feeding.LeftMilliseconds > 0) { <span>@T["FeedingLeft"] @Duration(TimeSpan.FromMilliseconds(feeding.LeftMilliseconds))</span> }
+                                                            @if (feeding.RightMilliseconds > 0) { <span>@T["FeedingRight"] @Duration(TimeSpan.FromMilliseconds(feeding.RightMilliseconds))</span> }
+                                                            @if (feeding.CreatedByUser is { } author) { <span>@author.DisplayName</span> }
+                                                        </span>
+                                                    }
+                                                    @if (feeding.Urine != DiaperObservation.NotRecorded || feeding.Stool != DiaperObservation.NotRecorded || feeding.TemperatureCelsius is not null)
+                                                    {
+                                                        <ul class="feeding-observation-list">
+                                                            @if (feeding.Urine != DiaperObservation.NotRecorded) { <li>@T["FeedingUrine"]: @T["FeedingDiaper" + feeding.Urine]</li> }
+                                                            @if (feeding.Stool != DiaperObservation.NotRecorded) { <li>@T["FeedingStool"]: @T["FeedingDiaper" + feeding.Stool]</li> }
+                                                            @if (feeding.TemperatureCelsius is { } temp) { <li>@temp.ToString("0.0") °C</li> }
+                                                        </ul>
+                                                    }
+                                                    @if (!string.IsNullOrWhiteSpace(feeding.Notes)) { <p>@feeding.Notes</p> }
+                                                    <div class="feeding-entry-actions">
+                                                        <button class="feeding-observation-status @(feeding.HasSpitUp ? "has-spit-up" : null)" type="button" disabled="@ControlsLocked" @onclick="() => OpenObservation(feeding.Id, false)">@T["FeedingSpitLabel"]: @ObservationSummary(feeding.SpitUp)</button>
+                                                        <button class="feeding-text-button feeding-edit-button" type="button" disabled="@ControlsLocked" @onclick="() => EditEntry(feeding)"><FeedingIcon Name="edit" /> @T["Edit"]</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            @if (observationId == feeding.Id && !lastObservation)
+                                            {
+                                                <fieldset class="feeding-observation feeding-inline-observation"><legend>@T["FeedingSpitLabel"]</legend><div class="feeding-choices">
+                                                    @foreach (var spit in Enum.GetValues<SpitUp>()) { <button class="feeding-choice" type="button" aria-pressed="@(feeding.SpitUp == spit ? "true" : "false")" disabled="@busy" @onclick="() => ObserveAsync(feeding, spit)">@Observation(spit)</button> }
+                                                    <button class="btn feeding-danger feeding-icon-button" title="@T["Cancel"]" aria-label="@T["Cancel"]" @onclick="CloseObservation"><FeedingIcon Name="close" /></button>
+                                                </div></fieldset>
+                                            }
+                                            @if (draft?.Id == feeding.Id)
+                                            {
+                                                <FeedingEntryEditor @key="editorKey" Draft="draft" Busy="busy" Error="@DisplayError" OnSave="SaveDraftAsync" OnSaveAndNext="SaveAndNextAsync" OnClose="CloseEditor" ConfirmDelete="@(deleteId == feeding.Id)" OnAskDelete="AskDeleteDraft" OnKeep="CancelDelete" OnDelete="DeleteDraftAsync" />
+                                            }
+                                        </li>
+                                    }
+                                </ol>
+                            }
+                            @if (data.Entries.Count > visibleEntries) { <button class="btn btn-soft feeding-load-more" @onclick="ShowMore">@T["FeedingShowMore"] (@visibleEntries / @data.Entries.Count)</button> }
+                        }
+                    </section>
+                    <p class="feeding-hint">@T["FeedingReportHint"]</p>
+                }
+            </section>
+        </div>
+    }
+    <span class="visually-hidden" role="status">@status</span>
+</div>

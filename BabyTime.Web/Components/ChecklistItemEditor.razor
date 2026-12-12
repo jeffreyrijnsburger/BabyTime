@@ -1,0 +1,129 @@
+@using BabyTime.Models
+@inject UiText T
+
+<EditForm Model="Item" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="validation-summary" />
+    <div class="edit-grid">
+        <label>
+            @T["Title"]
+            <InputText class="form-control" @bind-Value="Item.Title" />
+        </label>
+        <label>
+            @T["Category"]
+            <InputSelect class="form-select" @bind-Value="Item.Category">
+                @foreach (var category in Enum.GetValues<ChecklistCategory>())
+                {
+                    <option value="@category">@Label(category)</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            @T["Status"]
+            <InputSelect class="form-select" @bind-Value="Item.Status">
+                @foreach (var status in Enum.GetValues<ChecklistStatus>())
+                {
+                    <option value="@status">@Label(status)</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            @T["Priority"]
+            <InputSelect class="form-select" @bind-Value="Item.Priority">
+                @foreach (var priority in Enum.GetValues<ChecklistPriority>())
+                {
+                    <option value="@priority">@Label(priority)</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            @T["DueDate"]
+            <InputDate class="form-control" @bind-Value="Item.DueDate" />
+        </label>
+        <label>
+            @T["PregnancyWeek"]
+            <InputNumber class="form-control" @bind-Value="Item.PregnancyWeek" />
+        </label>
+        <label>
+            @T["AssignedUser"]
+            <InputSelect class="form-select" @bind-Value="Item.AssignedUserId">
+                <option value="">@T["Unassigned"]</option>
+                @foreach (var user in Users)
+                {
+                    <option value="@user.Id">@user.DisplayName</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            @T["SortOrder"]
+            <InputNumber class="form-control" @bind-Value="Item.SortOrder" />
+        </label>
+        <label class="span-2">
+            @T["Description"]
+            <InputTextArea class="form-control" @bind-Value="Item.Description" />
+        </label>
+        <div class="span-2 photo-editor">
+            <span>@T["Photo"]</span>
+            @if (!string.IsNullOrWhiteSpace(Item.PhotoPath))
+            {
+                <img class="task-photo-preview" src="@Item.PhotoPath" alt="@Item.PhotoFileName" />
+                <button class="btn btn-soft" type="button" @onclick="OnRemovePhoto">@T["RemovePhoto"]</button>
+            }
+            <InputFile OnChange="OnUploadPhoto" accept="image/jpeg,image/png,image/webp,image/gif" />
+        </div>
+    </div>
+    <div class="button-row">
+        <button class="btn btn-primary" type="submit" title="@T["SaveHint"]">@T["Save"]</button>
+        <button class="btn btn-soft" type="button" title="@T["CancelHint"]" @onclick="OnCancel">@T["Cancel"]</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired]
+    public ChecklistItem Item { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<ApplicationUser> Users { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public EventCallback OnSave { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnCancel { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<InputFileChangeEventArgs> OnUploadPhoto { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnRemovePhoto { get; set; }
+
+    private async Task HandleValidSubmit()
+    {
+        await OnSave.InvokeAsync();
+    }
+
+    private string Label(ChecklistCategory category) => category switch
+    {
+        ChecklistCategory.NaGeboorte => T.IsEnglish ? "After birth" : "Na geboorte",
+        ChecklistCategory.Medisch => T.IsEnglish ? "Medical" : "Medisch",
+        ChecklistCategory.Administratie => T.IsEnglish ? "Administration" : "Administratie",
+        ChecklistCategory.Spullen => T.IsEnglish ? "Supplies" : "Spullen",
+        ChecklistCategory.Babykamer => T.IsEnglish ? "Nursery" : "Babykamer",
+        ChecklistCategory.Geboorte => T.IsEnglish ? "Birth" : "Geboorte",
+        _ => T.IsEnglish ? "General" : "Algemeen"
+    };
+
+    private string Label(ChecklistStatus status) => status switch
+    {
+        ChecklistStatus.Done => T.IsEnglish ? "Done" : "Klaar",
+        ChecklistStatus.Archived => T.IsEnglish ? "Archived" : "Gearchiveerd",
+        _ => T.IsEnglish ? "Open" : "Open"
+    };
+
+    private string Label(ChecklistPriority priority) => priority switch
+    {
+        ChecklistPriority.Low => T.IsEnglish ? "Low" : "Laag",
+        ChecklistPriority.High => T.IsEnglish ? "High" : "Hoog",
+        _ => T.IsEnglish ? "Normal" : "Normaal"
+    };
+}

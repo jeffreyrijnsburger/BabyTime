@@ -1,0 +1,267 @@
+@page "/fotos"
+@page "/photos"
+@inject ApplicationDbContext Db
+@inject ChecklistPhotoStorage PhotoStorage
+@inject UiText T
+
+<PageTitle>@T["Photos"]</PageTitle>
+
+<div class="page-heading">
+    <h1>@T["PhotoAlbum"]</h1>
+    <div class="page-actions">
+        <PdfExportLink Section="fotos" />
+        <label class="photo-upload-button">
+            <span class="btn btn-primary">@T["AddPhoto"]</span>
+            <InputFile OnChange="UploadPhotosAsync" accept="image/jpeg,image/png,image/webp,image/gif" multiple />
+        </label>
+    </div>
+</div>
+
+@if (message is not null)
+{
+    <div class="app-alert @message.CssClass" role="alert">
+        @message.Text
+    </div>
+}
+
+@if (photos.Count == 0)
+{
+    <section class="panel">
+        <p>@T["NoPhotos"]</p>
+    </section>
+}
+else
+{
+    <section class="photo-grid">
+        @foreach (var photo in photos)
+        {
+            <article class="photo-card">
+                <img src="@photo.Path" alt="@photo.OriginalFileName" />
+                <div class="photo-card-body">
+                    @if (editingCaptionId == photo.Id)
+                    {
+                        <InputText class="form-control" @bind-Value="captionText" />
+                        <div class="button-row">
+                            <button class="btn btn-primary" @onclick="() => SaveCaptionAsync(photo.Id)">@T["Save"]</button>
+                            <button class="btn btn-soft" @onclick="CancelCaption">@T["Cancel"]</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <strong>@(string.IsNullOrWhiteSpace(photo.Caption) ? photo.OriginalFileName : photo.Caption)</strong>
+                        <span>@photo.CreatedAt.ToLocalTime().ToString("g")</span>
+                        @if (LinksFor(photo.Id).Any())
+                        {
+                            <div class="link-list">
+                                @foreach (var link in LinksFor(photo.Id))
+                                {
+                                    <span>
+                                        <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Title</a>
+                                        <button class="link-delete" type="button" @onclick="() => DeleteLinkAsync(link.Id)">x</button>
+                                    </span>
+                                }
+                            </div>
+                        }
+                        @if (linkEditorPhotoId == photo.Id)
+                        {
+                            <div class="link-editor">
+                                <InputText class="form-control" @bind-Value="linkTitle" placeholder="@T["LinkTitle"]" />
+                                <InputText class="form-control" @bind-Value="linkUrl" placeholder="@T["LinkUrl"]" />
+                                <div class="button-row">
+                                    <button class="btn btn-primary" @onclick="() => AddLinkAsync(photo.Id)">@T["Save"]</button>
+                                    <button class="btn btn-soft" @onclick="CancelLink">@T["Cancel"]</button>
+                                </div>
+                            </div>
+                        }
+                        <div class="button-row">
+                            <button class="btn btn-soft" @onclick="() => EditCaption(photo)">@T["Edit"]</button>
+                            <button class="btn btn-soft" @onclick="() => StartLink(photo.Id)">@T["AddLink"]</button>
+                            <ShareMenu Title="@(string.IsNullOrWhiteSpace(photo.Caption) ? photo.OriginalFileName : photo.Caption)" Url="@($"/fotos#{photo.Id}")" />
+                            <button class="btn btn-danger" @onclick="() => DeletePhotoAsync(photo.Id)">@T["Delete"]</button>
+                        </div>
+                    }
+                </div>
+            </article>
+        }
+    </section>
+}
+
+@code {
+    private const int MaxUploadCount = 20;
+    private List<BabyPhoto> photos = [];
+    private List<RelatedLink> links = [];
+    private AlertMessage? message;
+    private int? editingCaptionId;
+    private int? linkEditorPhotoId;
+    private string? captionText;
+    private string? linkTitle;
+    private string? linkUrl;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        photos = await Db.BabyPhotos
+            .AsNoTracking()
+            .OrderByDescending(photo => photo.CreatedAt)
+            .ToListAsync();
+
+        var photoIds = photos.Select(photo => photo.Id).ToArray();
+        links = await Db.RelatedLinks
+            .AsNoTracking()
+            .Where(link => link.OwnerType == RelatedLinkOwnerType.BabyPhoto && photoIds.Contains(link.OwnerId))
+            .OrderBy(link => link.SortOrder)
+            .ThenBy(link => link.Title)
+            .ToListAsync();
+    }
+
+    private async Task UploadPhotosAsync(InputFileChangeEventArgs args)
+    {
+        try
+        {
+            foreach (var file in args.GetMultipleFiles(MaxUploadCount))
+            {
+                var storedPhoto = await PhotoStorage.SaveAsync(file, "photos");
+                Db.BabyPhotos.Add(new BabyPhoto
+                {
+                    Path = storedPhoto.Path,
+                    OriginalFileName = storedPhoto.OriginalFileName
+                });
+            }
+
+            await Db.SaveChangesAsync();
+            message = AlertMessage.Success(T["PhotoUploaded"]);
+            await LoadAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorUploadingPhoto"]);
+        }
+    }
+
+    private void EditCaption(BabyPhoto photo)
+    {
+        editingCaptionId = photo.Id;
+        captionText = photo.Caption;
+        message = null;
+    }
+
+    private async Task SaveCaptionAsync(int id)
+    {
+        try
+        {
+            var photo = await Db.BabyPhotos.FirstAsync(photo => photo.Id == id);
+            photo.Caption = string.IsNullOrWhiteSpace(captionText) ? null : captionText.Trim();
+            await Db.SaveChangesAsync();
+            CancelCaption();
+            message = AlertMessage.Success(T["Saved"]);
+            await LoadAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorSaving"]);
+        }
+    }
+
+    private void CancelCaption()
+    {
+        editingCaptionId = null;
+        captionText = null;
+    }
+
+    private async Task DeletePhotoAsync(int id)
+    {
+        try
+        {
+            var photo = await Db.BabyPhotos.FirstAsync(photo => photo.Id == id);
+            await PhotoStorage.DeleteAsync(photo.Path);
+            var photoLinks = await Db.RelatedLinks
+                .Where(link => link.OwnerType == RelatedLinkOwnerType.BabyPhoto && link.OwnerId == id)
+                .ToListAsync();
+            Db.RelatedLinks.RemoveRange(photoLinks);
+            Db.BabyPhotos.Remove(photo);
+            await Db.SaveChangesAsync();
+            message = AlertMessage.Success(T["PhotoRemoved"]);
+            await LoadAsync();
+        }
+        catch
+        {
+            message = AlertMessage.Error(T["ErrorDeleting"]);
+        }
+    }
+
+    private IEnumerable<RelatedLink> LinksFor(int photoId) => links.Where(link => link.OwnerId == photoId);
+
+    private void StartLink(int photoId)
+    {
+        linkEditorPhotoId = photoId;
+        linkTitle = null;
+        linkUrl = null;
+        message = null;
+    }
+
+    private void CancelLink()
+    {
+        linkEditorPhotoId = null;
+        linkTitle = null;
+        linkUrl = null;
+    }
+
+    private async Task AddLinkAsync(int photoId)
+    {
+        var normalizedUrl = NormalizeUrl(linkUrl);
+        if (string.IsNullOrWhiteSpace(linkTitle) || normalizedUrl is null)
+        {
+            message = AlertMessage.Error(T["ErrorSaving"]);
+            return;
+        }
+
+        Db.RelatedLinks.Add(new RelatedLink
+        {
+            OwnerType = RelatedLinkOwnerType.BabyPhoto,
+            OwnerId = photoId,
+            Title = linkTitle.Trim(),
+            Url = normalizedUrl,
+            SortOrder = links.Count(link => link.OwnerId == photoId) * 10 + 10
+        });
+        await Db.SaveChangesAsync();
+        CancelLink();
+        message = AlertMessage.Success(T["Saved"]);
+        await LoadAsync();
+    }
+
+    private async Task DeleteLinkAsync(int linkId)
+    {
+        var link = await Db.RelatedLinks.FirstAsync(link => link.Id == linkId);
+        Db.RelatedLinks.Remove(link);
+        await Db.SaveChangesAsync();
+        message = AlertMessage.Success(T["Deleted"]);
+        await LoadAsync();
+    }
+
+    private static string? NormalizeUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        var candidate = url.Trim();
+        if (!candidate.Contains("://", StringComparison.Ordinal))
+        {
+            candidate = $"https://{candidate}";
+        }
+
+        return Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ? uri.ToString() : null;
+    }
+
+    private sealed record AlertMessage(string Text, string CssClass)
+    {
+        public static AlertMessage Success(string text) => new(text, "app-alert-success");
+
+        public static AlertMessage Error(string text) => new(text, "app-alert-error");
+    }
+}

@@ -1,0 +1,125 @@
+@page "/instellingen"
+@attribute [Authorize]
+@using System.Security.Claims
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject AuthenticationStateProvider AuthState
+@inject UiText T
+@inject NavigationManager Navigation
+@inject ILogger<AccountSettings> Logger
+
+<PageTitle>@T["Settings"]</PageTitle>
+
+<div class="page-heading"><h1>@T["Settings"]</h1></div>
+
+@if (error is not null)
+{
+    <div class="app-alert app-alert-error" role="alert">@error</div>
+}
+@if (Updated)
+{
+    <div class="app-alert app-alert-success" role="status">@T["Saved"]</div>
+}
+
+@if (preferencesLoaded)
+{
+    <section class="panel account-settings">
+        <EditForm Model="preferences" OnValidSubmit="SaveAsync" FormName="account-settings">
+            <label>
+                @T["LoginStartPage"]
+                <InputSelect class="form-select" @bind-Value="preferences.StartPage" disabled="@busy" aria-describedby="start-page-hint">
+                    @foreach (var option in AppRoutes.StartPages)
+                    {
+                        <option value="@option.Path">@T[option.Label]</option>
+                    }
+                </InputSelect>
+            </label>
+            <p class="account-setting-hint" id="start-page-hint">@T["LoginStartPageHint"]</p>
+            <div class="account-color-setting">
+                <label>
+                    @T["AccentColor"]
+                    <input type="color" class="form-control form-control-color" @bind="preferences.ThemeColor" disabled="@busy" />
+                </label>
+                <button type="button" class="btn btn-soft" disabled="@busy" @onclick="UseDefaultColor">@T["DefaultColor"]</button>
+            </div>
+            <button type="submit" class="btn btn-primary" disabled="@busy">@T["Save"]</button>
+        </EditForm>
+    </section>
+}
+
+<TrustedAndroidDevices />
+
+@code {
+    private readonly Preferences preferences = new();
+    private string? accountId;
+    private string? error;
+    private bool preferencesLoaded;
+    private bool busy;
+    [SupplyParameterFromQuery] public bool Updated { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        accountId = (await AuthState.GetAuthenticationStateAsync()).User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (accountId is null) return;
+
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            var account = await db.Users.AsNoTracking().Where(user => user.Id == accountId)
+                .Select(user => new { user.LoginStartPage, user.ThemeColor }).SingleOrDefaultAsync();
+            if (account is null) return;
+            preferences.StartPage = AppRoutes.PreferredStartPage(account.LoginStartPage);
+            preferences.ThemeColor = AccountTheme.IsValidColor(account.ThemeColor) ? account.ThemeColor! : AccountTheme.DefaultColor;
+            preferencesLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not load BabyTime account preferences");
+            error = T["ErrorUpdating"];
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy || accountId is null) return;
+        Updated = false;
+        if (!AppRoutes.IsStartPage(preferences.StartPage) || !AccountTheme.IsValidColor(preferences.ThemeColor))
+        {
+            error = T["ErrorSaving"];
+            return;
+        }
+
+        busy = true;
+        error = null;
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            var selected = preferences.StartPage;
+            var concurrencyStamp = Guid.NewGuid().ToString();
+            var color = preferences.ThemeColor.ToUpperInvariant();
+            string? customColor = color == AccountTheme.DefaultColor ? null : color;
+            var saved = await db.Users.Where(user => user.Id == accountId).ExecuteUpdateAsync(setters => setters
+                .SetProperty(user => user.LoginStartPage, selected)
+                .SetProperty(user => user.ThemeColor, customColor)
+                .SetProperty(user => user.ConcurrencyStamp, concurrencyStamp)) == 1;
+            if (saved) Navigation.NavigateTo($"{AppRoutes.Settings}?updated=true", forceLoad: true, replace: true);
+            else error = T["ErrorSaving"];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not save BabyTime account preferences");
+            error = T["ErrorSaving"];
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void UseDefaultColor() => preferences.ThemeColor = AccountTheme.DefaultColor;
+
+    private sealed class Preferences
+    {
+        public string StartPage { get; set; } = AppRoutes.Feeding;
+        public string ThemeColor { get; set; } = AccountTheme.DefaultColor;
+    }
+}

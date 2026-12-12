@@ -1,0 +1,184 @@
+@page "/chat"
+@implements IAsyncDisposable
+@using System.ComponentModel.DataAnnotations
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> Users
+@inject AuthenticationStateProvider AuthState
+@inject UiText T
+
+<PageTitle>@T["Chat"]</PageTitle>
+
+<div class="page-heading">
+    <h1>@T["Chat"]</h1>
+    <div class="page-actions">
+        <PdfExportLink Section="chat" />
+        <button class="btn btn-soft" title="@T["RefreshChatHint"]" @onclick="LoadMessagesAsync">@T["Refresh"]</button>
+    </div>
+</div>
+
+@if (message is not null)
+{
+    <div class="app-alert @message.CssClass" role="alert">
+        @message.Text
+    </div>
+}
+
+<section class="chat-panel panel">
+    <div class="chat-list" aria-live="polite">
+        @if (messages.Count == 0)
+        {
+            <p class="chat-empty">@T["NoChatMessages"]</p>
+        }
+        else
+        {
+            @foreach (var chatMessage in messages)
+            {
+                <article class="chat-message @(chatMessage.CreatedByUserId == currentUserId ? "chat-message-own" : null)">
+                    <div class="chat-bubble">
+                        <div class="chat-meta">
+                            <strong>@DisplayName(chatMessage.CreatedByUser)</strong>
+                            <span>@chatMessage.CreatedAt.ToLocalTime().ToString("g")</span>
+                        </div>
+                        <p>@chatMessage.Text</p>
+                    </div>
+                </article>
+            }
+        }
+    </div>
+
+    <EditForm Model="draft" OnValidSubmit="SendAsync" class="chat-form">
+        <DataAnnotationsValidator />
+        <InputTextArea class="form-control" @bind-Value="draft.Text" maxlength="1200" placeholder="@T["ChatPlaceholder"]" />
+        <button class="btn btn-primary" type="submit" title="@T["SendMessageHint"]">@T["Send"]</button>
+    </EditForm>
+</section>
+
+@code {
+    private readonly ChatDraft draft = new();
+    private readonly CancellationTokenSource refreshCancellation = new();
+    private readonly SemaphoreSlim dataLock = new(1, 1);
+    private List<ChatMessage> messages = [];
+    private string? currentUserId;
+    private AlertMessage? message;
+    private PeriodicTimer? refreshTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthState.GetAuthenticationStateAsync();
+        var user = await Users.GetUserAsync(state.User);
+        currentUserId = user?.Id;
+
+        await LoadMessagesAsync();
+        refreshTimer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        _ = RefreshLoopAsync(refreshCancellation.Token);
+    }
+
+    private async Task LoadMessagesAsync()
+    {
+        await dataLock.WaitAsync();
+        try
+        {
+            messages = await LoadMessagesCoreAsync();
+        }
+        finally
+        {
+            dataLock.Release();
+        }
+    }
+
+    private async Task<List<ChatMessage>> LoadMessagesCoreAsync()
+    {
+        messages = await Db.ChatMessages
+            .AsNoTracking()
+            .Include(chatMessage => chatMessage.CreatedByUser)
+            .OrderByDescending(chatMessage => chatMessage.CreatedAt)
+            .Take(100)
+            .OrderBy(chatMessage => chatMessage.CreatedAt)
+            .ToListAsync();
+
+        return messages;
+    }
+
+    private async Task SendAsync()
+    {
+        if (string.IsNullOrWhiteSpace(draft.Text))
+        {
+            return;
+        }
+
+        var state = await AuthState.GetAuthenticationStateAsync();
+        var user = await Users.GetUserAsync(state.User);
+        if (user is null)
+        {
+            message = AlertMessage.Error(T["ErrorSaving"]);
+            return;
+        }
+
+        await dataLock.WaitAsync();
+        try
+        {
+            Db.ChatMessages.Add(new ChatMessage
+            {
+                Text = draft.Text.Trim(),
+                CreatedByUserId = user.Id
+            });
+
+            await Db.SaveChangesAsync();
+            draft.Text = string.Empty;
+            message = null;
+            messages = await LoadMessagesCoreAsync();
+        }
+        finally
+        {
+            dataLock.Release();
+        }
+    }
+
+    private async Task RefreshLoopAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (refreshTimer is not null && await refreshTimer.WaitForNextTickAsync(cancellationToken))
+            {
+                await InvokeAsync(async () =>
+                {
+                    await LoadMessagesAsync();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private static string DisplayName(ApplicationUser? user)
+    {
+        if (!string.IsNullOrWhiteSpace(user?.DisplayName))
+        {
+            return user.DisplayName;
+        }
+
+        return user?.Email ?? string.Empty;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        refreshCancellation.Cancel();
+        refreshTimer?.Dispose();
+        refreshCancellation.Dispose();
+        dataLock.Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    private sealed class ChatDraft
+    {
+        [Required, MaxLength(1200)]
+        public string Text { get; set; } = string.Empty;
+    }
+
+    private sealed record AlertMessage(string Text, string CssClass)
+    {
+        public static AlertMessage Error(string text) => new(text, "app-alert-error");
+    }
+}

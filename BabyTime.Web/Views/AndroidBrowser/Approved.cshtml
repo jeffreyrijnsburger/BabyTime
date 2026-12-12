@@ -1,0 +1,10 @@
+@inject BabyTime.Services.UiText T
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T["AndroidApproved"];
+}
+<section class="login-card">
+    <h1>@T["AndroidApproved"]</h1>
+    <p>@T["AndroidApprovedHint"]</p>
+    <a class="btn btn-primary" href="babytime://browser-auth">@T["AndroidOpen"]</a>
+</section>

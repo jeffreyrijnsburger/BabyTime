@@ -1,0 +1,100 @@
+@using System.Globalization
+@inject UiText T
+
+<section class="feeding-chart-section" aria-labelledby="@chartId">
+    <div class="feeding-section-heading">
+        <h3 id="@chartId">@T["FeedingChart" + Metric]</h3>
+        <div class="feeding-segmented feeding-chart-toggle" role="group" aria-label="@T["FeedingGraphMetric"]">
+            <button type="button" aria-pressed="@(Metric == FeedingChartMetric.Duration ? "true" : "false")" @onclick="() => Metric = FeedingChartMetric.Duration">@T["FeedingDrinkingTime"]</button>
+            <button type="button" aria-pressed="@(Metric == FeedingChartMetric.Count ? "true" : "false")" @onclick="() => Metric = FeedingChartMetric.Count">@T["FeedingNumber"]</button>
+            <button type="button" aria-pressed="@(Metric == FeedingChartMetric.SpitUp ? "true" : "false")" @onclick="() => Metric = FeedingChartMetric.SpitUp">@T["FeedingSpitLabel"]</button>
+        </div>
+    </div>
+    @if (!Report.Entries.Any(x => x.HasFeeding))
+    {
+        <p class="feeding-chart-empty">@T["FeedingNoGraphData"]</p>
+    }
+    else
+    {
+        <div class="feeding-chart-unit">@(Metric == FeedingChartMetric.Duration ? T["FeedingMinutes"] : T["FeedingCount"])</div>
+        <div class="feeding-chart" role="img" aria-label="@ChartDescription">
+            <div class="feeding-chart-scale" aria-hidden="true"><span>@MaxLabel</span><span>0</span></div>
+            <div class="feeding-chart-bars" style="--feeding-columns:@Report.Points.Count" aria-hidden="true">
+                @for (var i = 0; i < Report.Points.Count; i++)
+                {
+                    var point = Report.Points[i];
+                    <div class="feeding-chart-column" title="@PointDescription(point)">
+                        <div class="feeding-chart-track">
+                            @if (Metric == FeedingChartMetric.Count)
+                            {
+                                <span class="feeding-chart-left" style="height:@Percent(point.Count)%"></span>
+                            }
+                            else if (Metric == FeedingChartMetric.Duration)
+                            {
+                                <span class="feeding-chart-left" style="height:@Percent(point.LeftMilliseconds / 60000d)%"></span>
+                                <span class="feeding-chart-right" style="height:@Percent(point.RightMilliseconds / 60000d)%"></span>
+                            }
+                            else
+                            {
+                                <span class="feeding-chart-left" style="height:@Percent(point.Count - point.SpitUpCount - point.NotRecordedCount)%"></span>
+                                <span class="feeding-chart-right" style="height:@Percent(point.SpitUpCount)%"></span>
+                                <span class="feeding-chart-unknown" style="height:@Percent(point.NotRecordedCount)%"></span>
+                            }
+                        </div>
+                        <span class="feeding-chart-label">@AxisLabel(point, i)</span>
+                    </div>
+                }
+            </div>
+        </div>
+        @if (Metric == FeedingChartMetric.Duration)
+        {
+            <div class="feeding-chart-legend"><span class="feeding-legend-left">@T["FeedingLeft"]</span><span class="feeding-legend-right">@T["FeedingRight"]</span></div>
+        }
+        else if (Metric == FeedingChartMetric.SpitUp)
+        {
+            <div class="feeding-chart-legend"><span class="feeding-legend-left">@T["FeedingSpitSummaryNone"]</span><span class="feeding-legend-right">@T["FeedingWithSpitUp"]</span><span class="feeding-legend-unknown">@T["FeedingSpitSummaryNotRecorded"]</span></div>
+        }
+        <details class="feeding-chart-data">
+            <summary>@T["FeedingShowChartData"]</summary>
+            <div class="feeding-data-scroll">
+                <table>
+                    <caption class="visually-hidden">@T["FeedingShowChartData"]</caption>
+                    <thead><tr><th scope="col">@(Report.Window.Period == FeedingPeriod.Day ? T["FeedingTime"] : T["FeedingDate"])</th><th scope="col">@T["FeedingNumber"]</th><th scope="col">@T["FeedingLeft"]</th><th scope="col">@T["FeedingRight"]</th><th scope="col">@T["FeedingSpitLabel"]</th><th scope="col">@T["FeedingSpitSummaryNotRecorded"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var point in Report.Points)
+                        {
+                            <tr>
+                                <th scope="row">
+                                    @if (point.Hour is { } hour) { <span>@($"{hour:00}:00–{hour + 2:00}:00")</span> }
+                                    else { <button type="button" class="feeding-text-button" disabled="@(Disabled || point.Date > Today)" @onclick="() => OnDaySelected.InvokeAsync(point.Date)">@point.Date.ToString("ddd d MMM")</button> }
+                                </th>
+                                <td>@point.Count</td><td>@Minutes(point.LeftMilliseconds)</td><td>@Minutes(point.RightMilliseconds)</td><td>@point.SpitUpCount</td><td>@point.NotRecordedCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public FeedingReport Report { get; set; } = default!;
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public DateOnly Today { get; set; }
+    [Parameter] public EventCallback<DateOnly> OnDaySelected { get; set; }
+    private FeedingChartMetric Metric { get; set; }
+    private readonly string chartId = "feeding-chart-" + Guid.NewGuid().ToString("N");
+    private double Maximum => Math.Max(1, Report.Points.Max(p => Metric == FeedingChartMetric.Duration ? p.Minutes : p.Count));
+    private string MaxLabel => Math.Ceiling(Maximum).ToString("0", CultureInfo.CurrentCulture);
+    private string ChartDescription => $"{T["FeedingGraphDescription"]}: {Report.Entries.Count(x => x.HasFeeding)} {T["FeedingCount"]}. {T["FeedingChartTableHint"]}";
+    private string Percent(double value) => (value / Math.Ceiling(Maximum) * 100).ToString("0.###", CultureInfo.InvariantCulture);
+    private static string Minutes(long milliseconds) => (milliseconds / 60000d).ToString("0.#", CultureInfo.CurrentCulture);
+    private string PointDescription(FeedingChartPoint p) => $"{p.Date:d}{(p.Hour is { } hour ? $" {hour:00}:00" : "")}: {p.Count} {T["FeedingCount"]}, {Minutes(p.LeftMilliseconds + p.RightMilliseconds)} {T["FeedingMinutes"]}";
+    private string AxisLabel(FeedingChartPoint point, int index)
+    {
+        if (point.Hour is { } hour) return hour % 4 == 0 ? $"{hour:00}" : "";
+        if (Report.Window.Period == FeedingPeriod.Week) return point.Date.ToString("ddd");
+        return index == 0 || point.Date.Day % 7 == 0 || index == Report.Points.Count - 1 ? point.Date.Day.ToString() : "";
+    }
+}

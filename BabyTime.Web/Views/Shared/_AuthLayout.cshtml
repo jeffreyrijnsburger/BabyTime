@@ -1,0 +1,20 @@
+@inject BabyTime.Services.UiText T
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>@ViewData["Title"] - BabyTime</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" type="image/png" href="/images/babytime-mark.png" />
+</head>
+<body class="auth-body">
+    <a class="auth-language" href="/taal?culture=@(T.IsEnglish ? "nl-NL" : "en-US")&returnUrl=/inloggen">@(T.IsEnglish ? "NL" : "EN")</a>
+    <main class="auth-shell">
+        @RenderBody()
+    </main>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

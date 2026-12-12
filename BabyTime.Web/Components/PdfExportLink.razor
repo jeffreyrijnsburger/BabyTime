@@ -1,0 +1,9 @@
+@inject UiText T
+
+<a class="btn btn-soft pdf-export" href="@($"/export/pdf/{Section}")" download data-enhance-nav="false">
+    <span aria-hidden="true">↓</span> @T[Section == "dossier" ? "ExportDossierPdf" : "ExportPdf"]
+</a>
+
+@code {
+    [Parameter, EditorRequired] public string Section { get; set; } = "";
+}

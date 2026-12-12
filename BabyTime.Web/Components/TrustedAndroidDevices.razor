@@ -1,0 +1,107 @@
+@using System.Security.Claims
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject AuthenticationStateProvider AuthState
+@inject UiText T
+@inject NavigationManager Navigation
+@inject ILogger<TrustedAndroidDevices> Logger
+
+<section class="panel trusted-devices" id="apparaten" aria-labelledby="devices-heading">
+    <h2 id="devices-heading">@T["AndroidDeviceManagement"]</h2>
+    <p class="account-setting-hint">@T["AndroidDevicesHint"]</p>
+    @if (status is not null)
+    {
+        <p role="status">@status</p>
+    }
+    @if (error is not null)
+    {
+        <div class="app-alert app-alert-error" role="alert">@error</div>
+    }
+    @if (devices?.Count == 0)
+    {
+        <p>@T["AndroidDevicesEmpty"]</p>
+    }
+    @if (devices is not null)
+    {
+        @foreach (var device in devices)
+        {
+            <article class="trusted-device" @key="device.Id">
+                <div>
+                    <strong>@device.Name</strong>
+                    @if (device.Id == currentDevice) { <span class="pill">@T["AndroidThisDevice"]</span> }
+                    <p>@T["AndroidDeviceSince"] @FeedingTime.Local(device.TrustedAt).ToString("d MMMM yyyy")</p>
+                </div>
+                @if (confirm == device.Id)
+                {
+                    <div class="button-row" role="group" aria-label="@T["AndroidRevokeConfirm"]">
+                        <button type="button" class="btn btn-danger" disabled="@busy" @onclick="() => RevokeAsync(device.Id)">@T["AndroidRevoke"]</button>
+                        <button type="button" class="btn btn-soft" disabled="@busy" @onclick="() => confirm = null">@T["Cancel"]</button>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-soft" disabled="@busy" @onclick="() => confirm = device.Id">@T["AndroidRevoke"]</button>
+                }
+            </article>
+        }
+    }
+</section>
+
+@code {
+    private List<TrustedAndroidDevice>? devices;
+    private string? accountId;
+    private Guid? currentDevice;
+    private Guid? confirm;
+    private bool busy;
+    private string? status;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        accountId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (Guid.TryParse(user.FindFirstValue(TrustedAndroidSessions.DeviceClaim), out var id)) currentDevice = id;
+        if (accountId is null) return;
+
+        try { await LoadAsync(); }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not load trusted BabyTime devices");
+            error = T["ErrorUpdating"];
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        devices = await db.TrustedAndroidDevices.AsNoTracking().Where(device => device.UserId == accountId)
+            .OrderByDescending(device => device.TrustedAt).ToListAsync();
+    }
+
+    private async Task RevokeAsync(Guid id)
+    {
+        if (busy || accountId is null || confirm != id) return;
+        busy = true;
+        error = null;
+        status = null;
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            await db.TrustedAndroidDevices.Where(device => device.Id == id && device.UserId == accountId).ExecuteDeleteAsync();
+            if (id == currentDevice)
+            {
+                Navigation.NavigateTo(AppRoutes.Login, forceLoad: true, replace: true);
+                return;
+            }
+
+            confirm = null;
+            await LoadAsync();
+            status = T["AndroidRevoked"];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not remove a trusted BabyTime device");
+            error = T["ErrorUpdating"];
+        }
+        finally { busy = false; }
+    }
+}

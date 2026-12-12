@@ -1,0 +1,49 @@
+@model BabyTime.ViewModels.LoginViewModel
+@inject BabyTime.Services.UiText T
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T["Login"];
+}
+
+<section class="login-card">
+    <div class="login-heading">
+        <img class="brand-mark" src="/images/babytime-mark.png" alt="" width="40" height="40" />
+        <div>
+            <p class="eyebrow">@T["Private"]</p>
+            <h1>@T["AppName"]</h1>
+        </div>
+    </div>
+
+    @if (ViewData["LoginNotice"] is string notice)
+    {
+        <p class="app-alert" role="status">@notice</p>
+    }
+
+    <form method="post" action="@($"/inloggen?returnUrl={Uri.EscapeDataString(Model.ReturnUrl ?? "/")}")" asp-antiforgery="true" class="login-form">
+        <input asp-for="ReturnUrl" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <label>
+            @T["Email"]
+            <input asp-for="Email" class="form-control" autocomplete="username" autofocus />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </label>
+        <label>
+            @T["Password"]
+            <input asp-for="Password" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </label>
+        <label class="check-row">
+            <input asp-for="RememberMe" />
+            <span>@T["RememberMe"]</span>
+        </label>
+        <button type="submit" class="btn btn-primary">@T["Login"]</button>
+    </form>
+    @if (BabyTime.Services.AppRoutes.IsAndroidApp(Context.Request.Headers.UserAgent.ToString()))
+    {
+        <a class="btn btn-soft android-browser-login" href="babytime://start-browser">@T["AndroidBrowserLogin"]</a>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
