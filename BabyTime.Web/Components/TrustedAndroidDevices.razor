@@ -33,13 +33,13 @@
                 @if (confirm == device.Id)
                 {
                     <div class="button-row" role="group" aria-label="@T["AndroidRevokeConfirm"]">
-                        <button type="button" class="btn btn-danger" disabled="@busy" @onclick="() => RevokeAsync(device.Id)">@T["AndroidRevoke"]</button>
+                        <button type="button" class="btn btn-danger" disabled="@busy" @onclick="() => RevokeAsync(device.Id)"><FeedingIcon Name="trash" /> @T["AndroidRevoke"]</button>
                         <button type="button" class="btn btn-soft" disabled="@busy" @onclick="() => confirm = null">@T["Cancel"]</button>
                     </div>
                 }
                 else
                 {
-                    <button type="button" class="btn btn-soft" disabled="@busy" @onclick="() => confirm = device.Id">@T["AndroidRevoke"]</button>
+                    <RecordActionButton Icon="trash" Label="@T["AndroidRevoke"]" Disabled="busy" Expanded="false" OnClick="() => confirm = device.Id" />
                 }
             </article>
         }

@@ -74,10 +74,8 @@
                         </div>
                         <div class="feeding-timer-footer">
                             <span>@T["FeedingSavedAutomatically"]</span>
-                            <button type="button" class="btn feeding-danger feeding-record-icon" disabled="@busy"
-                                    aria-label="@T["FeedingDiscardShort"]" title="@T["FeedingDiscardShort"]"
-                                    aria-expanded="@(pendingDelete?.Id == active.Id ? "true" : "false")"
-                                    @onclick="() => AskDelete(active.Id, active.Revision)"><FeedingIcon Name="trash" /></button>
+                            <RecordActionButton Icon="trash" Label="@T["FeedingDiscardShort"]" Disabled="busy"
+                                                Expanded="@(pendingDelete?.Id == active.Id)" OnClick="() => AskDelete(active.Id, active.Revision)" />
                         </div>
                         @if (pendingDelete?.Id == active.Id)
                         {
@@ -91,7 +89,13 @@
                         <div class="feeding-start-buttons">
                             @foreach (var side in Enum.GetValues<BreastSide>())
                             {
-                                <button type="button" class="btn feeding-add feeding-start-side" disabled="@busy" @onclick="() => SelectSideAsync(side)"><FeedingIcon Name="plus" /> @T[side == BreastSide.Left ? "FeedingStartLeft" : "FeedingStartRight"]</button>
+                                var isLeft = side == BreastSide.Left;
+                                <button type="button" class="btn feeding-start-side @(isLeft ? "feeding-start-side-left" : "feeding-start-side-right")"
+                                        aria-label="@T[isLeft ? "FeedingStartLeft" : "FeedingStartRight"]" disabled="@busy"
+                                        @onclick="() => SelectSideAsync(side)">
+                                    <span class="feeding-start-icon"><FeedingIcon Name="play" /></span>
+                                    <span>@Side(side)</span>
+                                </button>
                             }
                         </div>
                     }
@@ -104,9 +108,7 @@
                             <h2 id="last-feeding-heading">@T["FeedingLast"]</h2>
                             <div class="feeding-last-heading-actions">
                                 <span>@Ago(last.StartedAt)</span>
-                                <button type="button" class="btn btn-soft feeding-record-icon" disabled="@ControlsLocked"
-                                        aria-label="@T["FeedingEditLast"]" title="@T["FeedingEditLast"]"
-                                        @onclick="() => EditEntry(last)"><FeedingIcon Name="edit" /></button>
+                                <RecordActionButton Label="@T["FeedingEditLast"]" Disabled="ControlsLocked" OnClick="() => EditEntry(last)" />
                             </div>
                         </div>
                         <div class="feeding-last-facts"><strong>@Local(last.StartedAt).ToString(FeedingTime.Today(last.StartedAt) == FeedingTime.Today(now) ? "HH:mm" : "d MMM HH:mm")</strong><span>@EntryDuration(last)</span><span>@T["FeedingEndedOn"] <strong>@Side(last.LastSide).ToLower()</strong></span></div>
@@ -263,16 +265,10 @@
                                                     <div class="feeding-entry-actions">
                                                         <button class="feeding-observation-status @(feeding.HasSpitUp ? "has-spit-up" : null)" type="button" disabled="@ControlsLocked" @onclick="() => OpenObservation(feeding.Id, false)">@T["FeedingSpitLabel"]: @ObservationSummary(feeding.SpitUp)</button>
                                                         <div class="feeding-record-actions">
-                                                            <button type="button" class="btn btn-soft feeding-record-icon" disabled="@ControlsLocked"
-                                                                    aria-label="@T["Edit"]" title="@T["Edit"]" @onclick="() => EditEntry(feeding)">
-                                                                <FeedingIcon Name="edit" />
-                                                            </button>
-                                                            <button type="button" class="btn feeding-danger feeding-record-icon" disabled="@ControlsLocked"
-                                                                    aria-label="@T["Delete"]" title="@T["Delete"]"
-                                                                    aria-expanded="@(pendingDelete?.Id == feeding.Id && draft is null ? "true" : "false")"
-                                                                    @onclick="() => AskDelete(feeding.Id, feeding.Revision)">
-                                                                <FeedingIcon Name="trash" />
-                                                            </button>
+                                                            <RecordActionButton Disabled="ControlsLocked" OnClick="() => EditEntry(feeding)" />
+                                                            <RecordActionButton Icon="trash" Disabled="ControlsLocked"
+                                                                                Expanded="@(pendingDelete?.Id == feeding.Id && draft is null)"
+                                                                                OnClick="() => AskDelete(feeding.Id, feeding.Revision)" />
                                                         </div>
                                                     </div>
                                                 </div>

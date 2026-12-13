@@ -286,6 +286,7 @@ public sealed class UiText
         ["AddPhoto"] = ("Foto toevoegen", "Add photo"),
         ["ReplacePhoto"] = ("Foto vervangen", "Replace photo"),
         ["RemovePhoto"] = ("Foto verwijderen", "Remove photo"),
+        ["RemoveLink"] = ("Link verwijderen", "Remove link"),
         ["PhotoUploaded"] = ("Foto toegevoegd.", "Photo added."),
         ["PhotoRemoved"] = ("Foto verwijderd.", "Photo removed."),
         ["NoPhoto"] = ("Nog geen foto", "No photo yet"),

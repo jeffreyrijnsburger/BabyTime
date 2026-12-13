@@ -67,7 +67,7 @@
             @if (!string.IsNullOrWhiteSpace(Item.PhotoPath))
             {
                 <img class="task-photo-preview" src="@Item.PhotoPath" alt="@Item.PhotoFileName" />
-                <button class="btn btn-soft" type="button" @onclick="OnRemovePhoto">@T["RemovePhoto"]</button>
+                <RecordActionButton Icon="trash" Label="@T["RemovePhoto"]" OnClick="OnRemovePhoto" />
             }
             <InputFile OnChange="OnUploadPhoto" accept="image/jpeg,image/png,image/webp,image/gif" />
         </div>

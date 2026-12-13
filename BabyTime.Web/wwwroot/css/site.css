@@ -725,18 +725,6 @@ label {
   background: var(--surface);
 }
 
-.link-delete {
-  display: inline-grid;
-  min-width: 1.75rem;
-  min-height: 1.75rem;
-  place-items: center;
-  border: 0;
-  border-left: 1px solid var(--border);
-  background: transparent;
-  color: var(--danger);
-  font-weight: 800;
-}
-
 .share-menu {
   position: relative;
   flex: 1 1 8rem;
@@ -1103,7 +1091,6 @@ label {
 .feeding-add:hover, .feeding-finish:hover { color: var(--surface); background: var(--ink); border-color: var(--ink); }
 .feeding-danger { color: var(--danger); background: var(--surface); border: 1px solid var(--border); }
 .feeding-danger:hover { color: var(--danger); background: var(--surface-soft); border-color: var(--danger); }
-.feeding-danger-text { color: var(--danger) !important; }
 .feeding-page-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1.25rem; margin-bottom: 1.5rem; }
 .feeding-page-heading h1 { font-size: 1.85rem; line-height: 1.2; }
 .feeding-baby-name { min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 1rem; }
@@ -1115,7 +1102,33 @@ label {
 .feeding-surface h2, .feeding-last h2 { font-size: 1.125rem; margin: 0; }
 .feeding-start-hint { color: var(--muted); line-height: 1.5; margin: .5rem 0 1.25rem; }
 .feeding-start-buttons, .feeding-sides { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
-.feeding-start-side { min-height: 4.1rem !important; padding-inline: .5rem; }
+.btn.feeding-start-side {
+  display: flex; align-items: center; justify-content: center; gap: .55rem;
+  min-height: 4.25rem; padding: .6rem .45rem; border: 1px solid var(--start-border);
+  border-radius: .75rem; background: var(--start-surface); color: var(--start-color);
+  font-size: .98rem; font-weight: 750; line-height: 1.2;
+}
+.feeding-start-side-left {
+  --start-color: var(--feeding-left);
+  --start-surface: #edf5fb;
+  --start-hover: #e2eff8;
+  --start-border: #b6d2e7;
+}
+.feeding-start-side-right {
+  --start-color: var(--feeding-right);
+  --start-surface: #fcf1e8;
+  --start-hover: #f7e5d7;
+  --start-border: #eac5aa;
+}
+.btn.feeding-start-side:hover:not(:disabled), .btn.feeding-start-side:focus-visible {
+  border-color: var(--start-color); color: var(--start-color); background: var(--start-hover);
+}
+.btn.feeding-start-side:focus-visible { outline: 2px solid var(--start-color); outline-offset: 3px; }
+.feeding-start-icon {
+  display: grid; place-items: center; flex: 0 0 1.9rem; height: 1.9rem;
+  border-radius: 50%; color: #fff; background: var(--start-color);
+}
+.feeding-start-icon svg { width: 1rem; height: 1rem; }
 .feeding-timer-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; }
 .feeding-timer-heading > span { color: var(--muted); font-size: .875rem; }
 .feeding-live-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: .75rem; margin: 1rem 0 1.25rem; }
@@ -1271,8 +1284,8 @@ label {
 .feeding-record-actions, .feeding-last-heading-actions { display: flex; align-items: center; gap: .45rem; }
 .feeding-record-actions { margin-inline-start: auto; }
 .feeding-last-heading-actions > span { color: var(--muted); font-size: .875rem; }
-.btn.feeding-record-icon { display: inline-grid; place-items: center; flex: 0 0 auto; width: 2.75rem; min-height: 2.75rem; padding: 0; }
-.feeding-record-icon svg, .feeding-observation-edit svg { width: 18px; height: 18px; }
+.btn.record-action-button { display: inline-grid; place-items: center; flex: 0 0 auto; width: 2.75rem; min-height: 2.75rem; padding: 0; }
+.record-action-button svg, .feeding-observation-edit svg { width: 18px; height: 18px; }
 .feeding-day-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 1.25rem 0 .5rem; }
 .feeding-day-heading h4 { margin: 0; font-size: .9375rem; font-weight: 700; }
 .feeding-inline-observation { padding: 1rem 0 .25rem 3.8rem; }

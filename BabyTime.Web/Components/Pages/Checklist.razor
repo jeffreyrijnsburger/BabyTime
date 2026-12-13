@@ -112,7 +112,7 @@
                             {
                                 <span>
                                     <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Title</a>
-                                    <button class="link-delete" type="button" @onclick="() => DeleteLinkAsync(link.Id)">x</button>
+                                    <RecordActionButton Icon="trash" Label="@T["RemoveLink"]" OnClick="() => DeleteLinkAsync(link.Id)" />
                                 </span>
                             }
                         </div>
@@ -159,11 +159,14 @@
                 {
                     <button class="btn btn-success" title="@T["DoneHint"]" @onclick="() => DoneAsync(item.Id)">✓ @T["Done"]</button>
                 }
-                <button class="btn btn-soft" title="@T["EditHint"]" @onclick="() => EditAsync(item.Id)">@(editing?.Id == item.Id ? T["Cancel"] : T["Edit"])</button>
+                <RecordActionButton Icon="@(editing?.Id == item.Id ? "close" : "edit")"
+                                    Label="@T[editing?.Id == item.Id ? "Cancel" : "Edit"]"
+                                    Tooltip="@T[editing?.Id == item.Id ? "CancelHint" : "EditHint"]"
+                                    Expanded="@(editing?.Id == item.Id)" OnClick="() => EditAsync(item.Id)" />
                 <button class="btn btn-soft" title="@T["AddLinkHint"]" @onclick="() => StartLink(item.Id)">@T["AddLink"]</button>
                 <ShareMenu Title="@item.Title" Text="@item.Description" Url="@($"/taken#{item.Id}")" />
                 <button class="btn btn-soft" title="@T["ArchiveHint"]" @onclick="() => ArchiveAsync(item.Id)">□ @T["Archive"]</button>
-                <button class="btn btn-danger" title="@T["DeleteHint"]" @onclick="() => DeleteAsync(item.Id)">@T["Delete"]</button>
+                <RecordActionButton Icon="trash" Tooltip="@T["DeleteHint"]" OnClick="() => DeleteAsync(item.Id)" />
             </div>
             @if (editing?.Id == item.Id)
             {

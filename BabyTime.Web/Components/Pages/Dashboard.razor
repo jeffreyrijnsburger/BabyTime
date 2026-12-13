@@ -121,7 +121,7 @@ else
                         <span>@memo.CreatedByUser?.DisplayName</span>
                         <span>@memo.CreatedAt.ToLocalTime().ToString("g")</span>
                     </div>
-                    <button class="btn btn-soft" @onclick="() => DeleteMemoAsync(memo.Id)">@T["Delete"]</button>
+                    <RecordActionButton Icon="trash" OnClick="() => DeleteMemoAsync(memo.Id)" />
                 </article>
             }
         </div>

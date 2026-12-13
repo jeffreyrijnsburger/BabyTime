@@ -99,7 +99,7 @@
                             {
                                 <span>
                                     <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Title</a>
-                                    <button class="link-delete" type="button" @onclick="() => DeleteLinkAsync(link.Id)">x</button>
+                                    <RecordActionButton Icon="trash" Label="@T["RemoveLink"]" OnClick="() => DeleteLinkAsync(link.Id)" />
                                 </span>
                             }
                         </div>
@@ -127,10 +127,10 @@
                 <button class="btn @(item.IsPurchased ? "btn-soft" : "btn-success")" @onclick="() => TogglePurchasedAsync(item.Id)">
                     @(item.IsPurchased ? T["Reopen"] : T["Purchased"])
                 </button>
-                <button class="btn btn-soft" @onclick="() => EditAsync(item.Id)">@T["Edit"]</button>
+                <RecordActionButton OnClick="() => EditAsync(item.Id)" />
                 <button class="btn btn-soft" @onclick="() => StartLink(item.Id)">@T["AddLink"]</button>
                 <ShareMenu Title="@item.Title" Text="@($"{T["Subtotal"]}: {Money(item.EstimatedPrice * item.Quantity)}")" Url="@($"/aankopen#{item.Id}")" />
-                <button class="btn btn-danger" @onclick="() => DeleteAsync(item.Id)">@T["Delete"]</button>
+                <RecordActionButton Icon="trash" OnClick="() => DeleteAsync(item.Id)" />
             </div>
         </article>
     }

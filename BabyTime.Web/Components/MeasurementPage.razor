@@ -140,15 +140,15 @@
                                         {
                                             <div class="feeding-delete-confirm">
                                                 <p>@T["WeightDelete"]</p>
-                                                <button type="button" class="btn feeding-danger" disabled="@busy" @onclick="() => DeleteAsync(entry)">@T["Delete"]</button>
+                                                <button type="button" class="btn feeding-danger" disabled="@busy" @onclick="() => DeleteAsync(entry)"><FeedingIcon Name="trash" /> @T["Delete"]</button>
                                                 <button type="button" class="btn btn-soft" disabled="@busy" @onclick="() => deleteId = null">@T["Cancel"]</button>
                                             </div>
                                         }
                                         else
                                         {
                                             <div class="weight-actions">
-                                                <button type="button" class="feeding-text-button" disabled="@busy" @onclick="() => Edit(entry)">@T["Edit"]</button>
-                                                <button type="button" class="feeding-text-button feeding-danger-text" disabled="@busy" @onclick="() => deleteId = entry.Id">@T["Delete"]</button>
+                                                <RecordActionButton Disabled="busy" OnClick="() => Edit(entry)" />
+                                                <RecordActionButton Icon="trash" Disabled="busy" Expanded="false" OnClick="() => deleteId = entry.Id" />
                                             </div>
                                         }
                                     </td>

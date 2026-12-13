@@ -47,7 +47,7 @@ else
                 <div class="button-row">
                     <a class="btn btn-soft" href="@DownloadUrl(file.Id)" target="_blank" rel="noopener noreferrer">@T["OpenFile"]</a>
                     <ShareMenu Title="@file.OriginalFileName" Url="@DownloadUrl(file.Id)" />
-                    <button class="btn btn-danger" title="@T["DeleteHint"]" @onclick="() => DeleteFileAsync(file.Id)">@T["Delete"]</button>
+                    <RecordActionButton Icon="trash" OnClick="() => DeleteFileAsync(file.Id)" />
                 </div>
             </article>
         }

@@ -57,7 +57,7 @@ else
                                 {
                                     <span>
                                         <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Title</a>
-                                        <button class="link-delete" type="button" @onclick="() => DeleteLinkAsync(link.Id)">x</button>
+                                        <RecordActionButton Icon="trash" Label="@T["RemoveLink"]" OnClick="() => DeleteLinkAsync(link.Id)" />
                                     </span>
                                 }
                             </div>
@@ -74,10 +74,10 @@ else
                             </div>
                         }
                         <div class="button-row">
-                            <button class="btn btn-soft" @onclick="() => EditCaption(photo)">@T["Edit"]</button>
+                            <RecordActionButton OnClick="() => EditCaption(photo)" />
                             <button class="btn btn-soft" @onclick="() => StartLink(photo.Id)">@T["AddLink"]</button>
                             <ShareMenu Title="@(string.IsNullOrWhiteSpace(photo.Caption) ? photo.OriginalFileName : photo.Caption)" Url="@($"/fotos#{photo.Id}")" />
-                            <button class="btn btn-danger" @onclick="() => DeletePhotoAsync(photo.Id)">@T["Delete"]</button>
+                            <RecordActionButton Icon="trash" OnClick="() => DeletePhotoAsync(photo.Id)" />
                         </div>
                     }
                 </div>
