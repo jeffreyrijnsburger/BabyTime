@@ -8,4 +8,14 @@
     <string name="no_file_picker">No app was found to choose a file.</string>
     <string name="browser_sign_in_failed">Browser sign-in failed. Try again or use the regular login.</string>
     <string name="browser_sign_in_expired">Browser sign-in expired. Start again from BabyTime.</string>
+    <string name="feeding_notification_title">Next feeding</string>
+    <string name="feeding_notification_channel">BabyTime · Feeding</string>
+    <string name="feeding_notification_settings">Ongoing feeding notification</string>
+    <string name="feeding_notification_enable">Turn on</string>
+    <string name="feeding_notification_disable">Turn off</string>
+    <string name="feeding_notification_permissions">Allow notifications</string>
+    <string name="feeding_notification_blocked">Allow BabyTime notifications in Android.</string>
+    <string name="feeding_notification_empty">No feeding recorded yet</string>
+    <string name="feeding_notification_open">Tap to open Feeding</string>
+    <string name="feeding_notification_interval">+%1$s h · %2$s</string>
 </resources>

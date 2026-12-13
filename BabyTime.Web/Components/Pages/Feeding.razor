@@ -29,6 +29,11 @@
             <span class="feeding-baby-name">@baby.Nickname</span>
         }
         <PdfExportLink Section="voeding" />
+        @if (babyId > 0)
+        {
+            <a class="btn btn-soft feeding-notification-settings" data-enhance-nav="false"
+               href="@($"babytime://feeding-notification?baby={babyId}")">@T["FeedingNotificationSettings"]</a>
+        }
     </header>
 
     @if (DisplayError is not null && draft is null)
@@ -116,14 +121,14 @@
                             <h3 id="next-feeding-heading">@T["FeedingNext"]</h3>
                             <p>@T["FeedingNextFromStart"]</p>
                             <dl class="feeding-next-times">
-                                @foreach (var hours in NextFeedingHours)
+                                @foreach (var minutes in FeedingTime.NextFeedingIntervals)
                                 {
-                                    var next = last.StartedAt.AddMinutes(hours * 60);
+                                    var next = last.StartedAt.AddMinutes(minutes);
                                     var localTime = Local(next);
                                     var nextDate = FeedingTime.Today(next);
                                     var showDate = nextDate != FeedingTime.Today(now) || nextDate != FeedingTime.Today(last.StartedAt);
                                     <div>
-                                        <dt>+@hours.ToString("0.#") @T["FeedingHoursShort"]</dt>
+                                        <dt>+@((minutes / 60m).ToString("0.#")) @T["FeedingHoursShort"]</dt>
                                         <dd>
                                             <time datetime="@next.ToString("O")">
                                                 <span>@localTime.ToString("HH:mm")</span>

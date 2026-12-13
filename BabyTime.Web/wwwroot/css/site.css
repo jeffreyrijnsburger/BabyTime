@@ -1097,6 +1097,7 @@ label {
 .feeding-danger { color: var(--danger); background: var(--surface); border: 1px solid var(--border); }
 .feeding-danger:hover { color: var(--danger); background: var(--surface-soft); border-color: var(--danger); }
 .feeding-page-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1.25rem; margin-bottom: 1.5rem; }
+html:not(.babytime-notifications) .feeding-page .feeding-notification-settings { display: none; }
 .feeding-page-heading h1 { font-size: 1.85rem; line-height: 1.2; }
 .feeding-baby-name { min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 1rem; }
 .feeding-baby-picker { min-width: 0; max-width: 100%; display: flex; align-items: center; gap: .65rem; }

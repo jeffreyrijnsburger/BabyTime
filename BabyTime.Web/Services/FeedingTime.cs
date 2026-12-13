@@ -2,6 +2,8 @@ namespace BabyTime.Services;
 
 public static class FeedingTime
 {
+    public static IReadOnlyList<int> NextFeedingIntervals { get; } = Array.AsReadOnly(new[] { 180, 210, 240, 270, 300 });
+
     // Both parents use the same calendar day, including when IIS runs in UTC.
     public static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Amsterdam");
     public static DateTime Local(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, Zone).DateTime;

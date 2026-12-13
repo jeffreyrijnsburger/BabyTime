@@ -8,4 +8,14 @@
     <string name="no_file_picker">Er is geen app gevonden om een bestand te kiezen.</string>
     <string name="browser_sign_in_failed">Inloggen via browser is niet gelukt. Probeer opnieuw of gebruik de gewone login.</string>
     <string name="browser_sign_in_expired">De browseraanmelding is verlopen. Start opnieuw vanuit BabyTime.</string>
+    <string name="feeding_notification_title">Volgende voeding</string>
+    <string name="feeding_notification_channel">Babytijd · Voeding</string>
+    <string name="feeding_notification_settings">Vaste voedingsmelding</string>
+    <string name="feeding_notification_enable">Aanzetten</string>
+    <string name="feeding_notification_disable">Uitzetten</string>
+    <string name="feeding_notification_permissions">Meldingen toestaan</string>
+    <string name="feeding_notification_blocked">Sta meldingen voor BabyTime toe in Android.</string>
+    <string name="feeding_notification_empty">Nog geen voeding geregistreerd</string>
+    <string name="feeding_notification_open">Tik om Voeding te openen</string>
+    <string name="feeding_notification_interval">+%1$s u · %2$s</string>
 </resources>

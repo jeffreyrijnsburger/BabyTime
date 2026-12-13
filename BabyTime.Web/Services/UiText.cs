@@ -179,6 +179,7 @@ public sealed class UiText
         ["FeedingTimerHint"] = ("Je kunt deze pagina sluiten. De timer blijft bewaard; pauzes tellen niet mee als drinktijd.", "You can close this page. The timer is saved; pauses do not count as drinking time."),
         ["FeedingLast"] = ("Laatste voeding", "Last feeding"),
         ["FeedingNext"] = ("Volgende voeding", "Next feeding"),
+        ["FeedingNotificationSettings"] = ("Voedingsmelding", "Feeding notification"),
         ["FeedingNextFromStart"] = ("Gerekend vanaf de start van de laatste voeding.", "Calculated from the start of the last feeding."),
         ["FeedingEndedOn"] = ("Laatste kant:", "Last side:"),
         ["FeedingEdit"] = ("Registratie bewerken", "Edit entry"),

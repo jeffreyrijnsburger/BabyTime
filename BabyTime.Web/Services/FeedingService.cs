@@ -26,12 +26,22 @@ public sealed class FeedingService(IDbContextFactory<ApplicationDbContext> facto
         var query = db.FeedingSessions.AsNoTracking().Where(x => x.BabyProfileId == babyId);
         var (start, end) = window.UtcBounds();
         var active = await query.SingleOrDefaultAsync(x => x.CompletedAt == null);
-        var last = await query.Where(x => x.CompletedAt != null && x.RecordedSides != FeedingSides.None)
-            .OrderByDescending(x => x.StartedAt).FirstOrDefaultAsync();
+        var last = await LatestCompleted(query).FirstOrDefaultAsync();
         var history = await query.VisibleInFeeding().Where(x => x.CompletedAt != null && x.StartedAt >= start && x.StartedAt < end)
             .Include(x => x.CreatedByUser).OrderByDescending(x => x.StartedAt).ToListAsync();
         return new(babies, active, last, history);
     }
+
+    public async Task<DateTimeOffset?> LastStartedAtAsync(int babyId, CancellationToken cancellation)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellation);
+        return await LatestCompleted(db.FeedingSessions.AsNoTracking().Where(x => x.BabyProfileId == babyId))
+            .Select(x => (DateTimeOffset?)x.StartedAt).FirstOrDefaultAsync(cancellation);
+    }
+
+    private static IOrderedQueryable<FeedingSession> LatestCompleted(IQueryable<FeedingSession> query) =>
+        query.Where(x => x.CompletedAt != null && x.RecordedSides != FeedingSides.None)
+            .OrderByDescending(x => x.StartedAt).ThenBy(x => x.Id);
 
     public async Task StartAsync(int babyId, BreastSide side, string userId)
     {
