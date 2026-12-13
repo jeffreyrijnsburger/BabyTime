@@ -304,6 +304,7 @@ public sealed class UiText
         ["NewMemo"] = ("Nieuwe memo", "New memo"),
         ["MemoPlaceholder"] = ("Kort berichtje...", "Short note..."),
         ["AddMemo"] = ("Memo toevoegen", "Add memo"),
+        ["ReconnectRefresh"] = ("Nu verversen", "Refresh now"),
         ["ReconnectTitle"] = ("Verbinding herstellen", "Restoring connection"),
         ["ReconnectTrying"] = ("Even geduld, we verbinden opnieuw met het dashboard.", "Please wait while we reconnect to the dashboard."),
         ["ReconnectFailed"] = ("Opnieuw verbinden lukt nog niet. Controleer je internetverbinding of vernieuw de pagina.", "Reconnection is not working yet. Check your connection or refresh the page."),

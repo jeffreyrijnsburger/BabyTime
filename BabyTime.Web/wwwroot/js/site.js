@@ -20,6 +20,12 @@ window.babyTime = {
   }
 };
 
+// Reload directly when a disconnected Blazor session cannot handle button events.
+document.addEventListener("click", (event) => {
+  if (event.target instanceof Element && event.target.closest("[data-reconnect-refresh]"))
+    window.location.reload();
+});
+
 // The active side can change through a timer action, another device, or navigation.
 if (navigator.wakeLock) {
   let requested = false;

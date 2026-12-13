@@ -913,6 +913,11 @@ label {
   color: var(--muted);
 }
 
+.reconnect-refresh {
+  min-height: 2.75rem;
+  margin-top: 0.85rem;
+}
+
 .reconnect-card .reconnect-show,
 .reconnect-card .reconnect-failed,
 .reconnect-card .reconnect-rejected {

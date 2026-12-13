@@ -14,12 +14,15 @@
 </head>
 <body>
     <Routes @rendermode="RenderMode.InteractiveServer" />
-    <div id="components-reconnect-modal" class="reconnect-modal" role="status" aria-live="polite">
+    <div id="components-reconnect-modal" class="reconnect-modal">
         <div class="reconnect-card">
-            <strong>@T["ReconnectTitle"]</strong>
-            <p class="reconnect-show">@T["ReconnectTrying"]</p>
-            <p class="reconnect-failed">@T["ReconnectFailed"]</p>
-            <p class="reconnect-rejected">@T["ReconnectRejected"]</p>
+            <div role="status" aria-live="polite">
+                <strong>@T["ReconnectTitle"]</strong>
+                <p class="reconnect-show">@T["ReconnectTrying"]</p>
+                <p class="reconnect-failed">@T["ReconnectFailed"]</p>
+                <p class="reconnect-rejected">@T["ReconnectRejected"]</p>
+            </div>
+            <button type="button" class="btn btn-primary reconnect-refresh" data-reconnect-refresh>@T["ReconnectRefresh"]</button>
         </div>
     </div>
     <script src="@($"js/site.js?v={typeof(Program).Assembly.GetName().Version}")"></script>
