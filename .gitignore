@@ -2,3 +2,22 @@ bin/
 obj/
 
 BabyTime.Web/appsettings.json
+BabyTime.Web/appsettings.*.json
+!BabyTime.Web/appsettings.example.json
+BabyTime.Web/wwwroot/uploads/**
+!BabyTime.Web/wwwroot/uploads/checklist/
+!BabyTime.Web/wwwroot/uploads/checklist/.gitkeep
+
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+*.jks
+*.keystore
+*.p12
+*.pfx
