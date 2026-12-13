@@ -845,6 +845,11 @@ label {
   grid-column: 1 / -1;
 }
 
+.baby-profile-form-actions {
+  margin-block-start: 1.125rem;
+  gap: 0.65rem;
+}
+
 .auth-body {
   min-height: 100vh;
   background:
