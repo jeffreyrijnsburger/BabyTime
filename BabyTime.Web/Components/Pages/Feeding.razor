@@ -96,6 +96,28 @@
                     <section class="feeding-last" aria-labelledby="last-feeding-heading">
                         <div class="feeding-section-heading"><h2 id="last-feeding-heading">@T["FeedingLast"]</h2><span>@Ago(last.StartedAt)</span></div>
                         <div class="feeding-last-facts"><strong>@Local(last.StartedAt).ToString(FeedingTime.Today(last.StartedAt) == FeedingTime.Today(now) ? "HH:mm" : "d MMM HH:mm")</strong><span>@EntryDuration(last)</span><span>@T["FeedingEndedOn"] <strong>@Side(last.LastSide).ToLower()</strong></span></div>
+                        <section class="feeding-next" aria-labelledby="next-feeding-heading">
+                            <h3 id="next-feeding-heading">@T["FeedingNext"]</h3>
+                            <p>@T["FeedingNextFromStart"]</p>
+                            <dl class="feeding-next-times">
+                                @foreach (var hours in NextFeedingHours)
+                                {
+                                    var next = last.StartedAt.AddMinutes(hours * 60);
+                                    var localTime = Local(next);
+                                    var nextDate = FeedingTime.Today(next);
+                                    var showDate = nextDate != FeedingTime.Today(now) || nextDate != FeedingTime.Today(last.StartedAt);
+                                    <div>
+                                        <dt>+@hours.ToString("0.#") @T["FeedingHoursShort"]</dt>
+                                        <dd>
+                                            <time datetime="@next.ToString("O")">
+                                                <span>@localTime.ToString("HH:mm")</span>
+                                                @if (showDate) { <small>@localTime.ToString("d MMM")</small> }
+                                            </time>
+                                        </dd>
+                                    </div>
+                                }
+                            </dl>
+                        </section>
                         <button type="button" class="feeding-text-button" disabled="@ControlsLocked" @onclick="() => EditEntry(last)"><FeedingIcon Name="edit" /> @T["FeedingAddObservations"]</button>
                         @if ((last.SpitUp == SpitUp.NotRecorded && dismissedSpitId != last.Id) || (observationId == last.Id && lastObservation))
                         {

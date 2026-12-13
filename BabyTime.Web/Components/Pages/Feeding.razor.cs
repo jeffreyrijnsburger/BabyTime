@@ -9,6 +9,8 @@ namespace BabyTime.Components.Pages;
 
 public partial class Feeding
 {
+    private static readonly double[] NextFeedingHours = [3, 3.5, 4, 4.5, 5];
+
     [SupplyParameterFromQuery(Name = "baby")] public int? RequestedBaby { get; set; }
     [SupplyParameterFromQuery(Name = "datum")] public string? RequestedDate { get; set; }
     [SupplyParameterFromQuery(Name = "borst")] public string? RequestedSide { get; set; }
