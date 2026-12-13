@@ -22,7 +22,7 @@
             <p class="reconnect-rejected">@T["ReconnectRejected"]</p>
         </div>
     </div>
-    <script src="js/site.js"></script>
+    <script src="@($"js/site.js?v={typeof(Program).Assembly.GetName().Version}")"></script>
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>

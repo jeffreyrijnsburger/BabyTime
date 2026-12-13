@@ -52,7 +52,8 @@
     {
         <div class="feeding-workspace">
             <aside class="feeding-current" aria-label="@T["FeedingCurrentSection"]">
-                <section class="feeding-surface feeding-timer" aria-labelledby="timer-heading" aria-busy="@(busy ? "true" : "false")">
+                <section class="feeding-surface feeding-timer" aria-labelledby="timer-heading" aria-busy="@(busy ? "true" : "false")"
+                         data-feeding-timer-running="@(overview.Active?.ActiveSide is not null ? "true" : "false")">
                     @if (overview.Active is { } active)
                     {
                         <div class="feeding-timer-heading">
