@@ -115,6 +115,27 @@ public sealed class FeedingReportTests
         Assert.Equal(2, Assert.Single(report.Points, x => x.Count > 0).Count);
     }
 
+    [Fact]
+    public void MissingDurationsAreMarkedPerSideAndKeepKnownMinutes()
+    {
+        var day = new DateOnly(2026, 12, 12);
+        var left = Entry(day, 8, 0, 0, SpitUp.None, null);
+        left.RecordedSides = FeedingSides.Left;
+        var both = Entry(day, 8, 6, 0, SpitUp.None, null);
+        both.RecordedSides = FeedingSides.Both;
+        var observation = Entry(day, 10, 0, 0, SpitUp.None, null);
+        observation.RecordedSides = FeedingSides.None;
+
+        var report = FeedingReport.Build(FeedingWindow.For(day, FeedingPeriod.Day), [left, both, observation], new());
+        var point = Assert.Single(report.Points, x => x.Count > 0);
+        Assert.Equal(2, point.Count);
+        Assert.True(point.LeftDurationUnknown);
+        Assert.True(point.RightDurationUnknown);
+        Assert.Equal(360000, point.LeftMilliseconds);
+        Assert.Equal(0, point.RightMilliseconds);
+        Assert.False(observation.HasUnknownDuration);
+    }
+
     private static FeedingSession Entry(DateOnly date, int hour, int left, int right, SpitUp spitUp, string? notes)
     {
         var start = FeedingTime.ToUtc(date.ToDateTime(new TimeOnly(hour, 0)));

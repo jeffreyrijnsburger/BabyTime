@@ -359,13 +359,20 @@ public partial class Feeding
         return duration.TotalHours >= 1 ? $"{(int)duration.TotalHours} {T["FeedingHoursShort"]} {duration.Minutes} {T["FeedingMinutesShort"]}" : $"{(int)duration.TotalMinutes} {T["FeedingMinutesShort"]}";
     }
     private string Side(BreastSide side) => T[side == BreastSide.Left ? "FeedingLeft" : "FeedingRight"];
-    private string SideSummary(FeedingSession feeding) =>
-        T[feeding.HasFeeding ? "FeedingSides" + feeding.Sides : "FeedingObservationsOnly"];
+    private string SideSummary(FeedingSession feeding) => feeding.Sides switch
+    {
+        FeedingSides.Left => T["FeedingLeft"],
+        FeedingSides.Right => T["FeedingRight"],
+        FeedingSides.Both => T["FeedingBoth"],
+        _ => T["FeedingObservationsOnly"]
+    };
 
     private string EntryDuration(FeedingSession feeding)
     {
         var milliseconds = feeding.LeftMilliseconds + feeding.RightMilliseconds;
-        return milliseconds > 0 ? HumanDuration(milliseconds) : T["FeedingDurationUnknown"];
+        if (milliseconds == 0) return T["FeedingDurationUnknown"];
+        var duration = HumanDuration(milliseconds);
+        return feeding.HasUnknownDuration ? string.Format(T["FeedingRecordedDuration"], duration) : duration;
     }
 
     private string Observation(SpitUp spitUp) => T["FeedingSpit" + spitUp];

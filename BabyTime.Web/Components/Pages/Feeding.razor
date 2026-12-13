@@ -158,7 +158,16 @@
                 {
                     <dl class="feeding-summary">
                         <div><dt>@T["FeedingNumber"]</dt><dd>@data.Entries.Count(x => x.HasFeeding)</dd></div>
-                        <div><dt>@T["FeedingDrinkingTime"]</dt><dd>@HumanDuration(data.LeftMilliseconds + data.RightMilliseconds)</dd></div>
+                        <div>
+                            <dt>@T["FeedingRecordedTime"]</dt>
+                            <dd>
+                                @(data.LeftMilliseconds + data.RightMilliseconds > 0 ? HumanDuration(data.LeftMilliseconds + data.RightMilliseconds) : "—")
+                                @if (data.Entries.Count(x => x.HasUnknownDuration) is var unknown && unknown > 0)
+                                {
+                                    <small>@string.Format(T["FeedingUnknownDurationCount"], unknown)</small>
+                                }
+                            </dd>
+                        </div>
                         <div><dt>@T["FeedingWithSpitUp"]</dt><dd>@data.SpitUpCount <small>@string.Format(T["FeedingUnknownCount"], data.NotRecordedCount)</small></dd></div>
                         <div><dt>@T["FeedingWetDiapers"]</dt><dd>@data.Entries.Count(x => x.Urine == DiaperObservation.Yes)</dd></div>
                         <div><dt>@T["FeedingStoolDiapers"]</dt><dd>@data.Entries.Count(x => x.Stool == DiaperObservation.Yes)</dd></div>
@@ -185,16 +194,23 @@
                                             <div class="feeding-log-main">
                                                 <time datetime="@feeding.StartedAt.ToString("O")">@Local(feeding.StartedAt).ToString("HH:mm")</time>
                                                 <div class="feeding-log-details">
-                                                    <strong>@SideSummary(feeding)
-                                                        @if (feeding.HasFeeding) { <span>@EntryDuration(feeding)</span> }
-                                                    </strong>
-                                                    @if (feeding.LeftMilliseconds > 0 || feeding.RightMilliseconds > 0 || feeding.CreatedByUser is not null)
+                                                    <div class="feeding-entry-heading">
+                                                        <strong>@SideSummary(feeding)</strong>
+                                                        @if (feeding.HasFeeding)
+                                                        {
+                                                            <span class="feeding-duration @(feeding.HasUnknownDuration ? "feeding-duration-incomplete" : null)">@EntryDuration(feeding)</span>
+                                                        }
+                                                    </div>
+                                                    @if (feeding.Sides == FeedingSides.Both)
                                                     {
-                                                        <span class="feeding-entry-details">
-                                                            @if (feeding.LeftMilliseconds > 0) { <span>@T["FeedingLeft"] @Duration(TimeSpan.FromMilliseconds(feeding.LeftMilliseconds))</span> }
-                                                            @if (feeding.RightMilliseconds > 0) { <span>@T["FeedingRight"] @Duration(TimeSpan.FromMilliseconds(feeding.RightMilliseconds))</span> }
-                                                            @if (feeding.CreatedByUser is { } author) { <span>@author.DisplayName</span> }
-                                                        </span>
+                                                        <div class="feeding-entry-breakdown">
+                                                            <span class="feeding-legend-left">@T["FeedingLeft"] · @(feeding.LeftDurationUnknown ? T["FeedingDurationUnknown"] : HumanDuration(feeding.LeftMilliseconds))</span>
+                                                            <span class="feeding-legend-right">@T["FeedingRight"] · @(feeding.RightDurationUnknown ? T["FeedingDurationUnknown"] : HumanDuration(feeding.RightMilliseconds))</span>
+                                                        </div>
+                                                    }
+                                                    @if (feeding.CreatedByUser is { } author)
+                                                    {
+                                                        <span>@author.DisplayName</span>
                                                     }
                                                     @if (feeding.Urine != DiaperObservation.NotRecorded || feeding.Stool != DiaperObservation.NotRecorded)
                                                     {
@@ -203,7 +219,10 @@
                                                             @if (feeding.Stool != DiaperObservation.NotRecorded) { <li>@T["FeedingStool"]: @T["FeedingDiaper" + feeding.Stool]</li> }
                                                         </ul>
                                                     }
-                                                    @if (!string.IsNullOrWhiteSpace(feeding.Notes)) { <p>@feeding.Notes</p> }
+                                                    @if (!string.IsNullOrWhiteSpace(feeding.Notes))
+                                                    {
+                                                        <div class="feeding-entry-note"><span>@T["FeedingNote"]</span><p>@feeding.Notes</p></div>
+                                                    }
                                                     <div class="feeding-entry-actions">
                                                         <button class="feeding-observation-status @(feeding.HasSpitUp ? "has-spit-up" : null)" type="button" disabled="@ControlsLocked" @onclick="() => OpenObservation(feeding.Id, false)">@T["FeedingSpitLabel"]: @ObservationSummary(feeding.SpitUp)</button>
                                                         <button class="feeding-text-button feeding-edit-button" type="button" disabled="@ControlsLocked" @onclick="() => EditEntry(feeding)"><FeedingIcon Name="edit" /> @T["Edit"]</button>

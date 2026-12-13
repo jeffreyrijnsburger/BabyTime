@@ -60,10 +60,7 @@ public sealed record FeedingFilters(
 }
 
 public sealed record FeedingChartPoint(DateOnly Date, int? Hour, int Count, long LeftMilliseconds,
-    long RightMilliseconds, int SpitUpCount, int NotRecordedCount)
-{
-    public double Minutes => (LeftMilliseconds + RightMilliseconds) / 60000d;
-}
+    long RightMilliseconds, int SpitUpCount, int NotRecordedCount, bool LeftDurationUnknown, bool RightDurationUnknown);
 
 public sealed record FeedingReport(
     FeedingWindow Window, IReadOnlyList<FeedingSession> Entries,
@@ -100,5 +97,6 @@ public sealed record FeedingReport(
 
     private static FeedingChartPoint Point(DateOnly date, int? hour, List<FeedingSession> entries) =>
         new(date, hour, entries.Count, entries.Sum(x => x.LeftMilliseconds), entries.Sum(x => x.RightMilliseconds),
-            entries.Count(x => x.HasSpitUp), entries.Count(x => x.SpitUp == SpitUp.NotRecorded));
+            entries.Count(x => x.HasSpitUp), entries.Count(x => x.SpitUp == SpitUp.NotRecorded),
+            entries.Any(x => x.LeftDurationUnknown), entries.Any(x => x.RightDurationUnknown));
 }

@@ -36,6 +36,9 @@ public sealed class FeedingSession
     });
 
     [NotMapped] public bool HasFeeding => Sides != FeedingSides.None;
+    [NotMapped] public bool LeftDurationUnknown => Sides is FeedingSides.Left or FeedingSides.Both && LeftMilliseconds == 0;
+    [NotMapped] public bool RightDurationUnknown => Sides is FeedingSides.Right or FeedingSides.Both && RightMilliseconds == 0;
+    [NotMapped] public bool HasUnknownDuration => LeftDurationUnknown || RightDurationUnknown;
     [NotMapped] public bool HasSpitUp => SpitUp is SpitUp.Yes or SpitUp.Small or SpitUp.Large;
     [MaxLength(1000)] public string? Notes { get; set; }
     public string CreatedByUserId { get; set; } = string.Empty;
