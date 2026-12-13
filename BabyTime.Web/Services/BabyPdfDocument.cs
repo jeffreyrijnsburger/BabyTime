@@ -1,3 +1,4 @@
+using BabyTime.Models;
 using System.Globalization;
 using SkiaSharp;
 
@@ -101,7 +102,7 @@ internal sealed class BabyPdfDocument : IDisposable
         return true;
     }
 
-    public void WeightChart(IReadOnlyList<(DateTimeOffset Time, int Grams)> measurements)
+    public void MeasurementChart(MeasurementKind kind, IReadOnlyList<Measurement> measurements)
     {
         if (measurements.Count == 0) return;
         Reserve(176);
@@ -109,34 +110,36 @@ internal sealed class BabyPdfDocument : IDisposable
         var left = Margin + 58;
         var right = Width - Margin - 9;
         var bottom = top + 110;
-        var min = measurements.Min(point => point.Grams);
-        var max = measurements.Max(point => point.Grams);
-        var step = Math.Max(50, (int)Math.Ceiling((max - min) / 150d) * 50);
-        var lower = Math.Max(0, (int)Math.Floor((min - step * .2) / step) * step);
-        var upper = (int)Math.Ceiling((max + step * .2) / step) * step;
-        var first = measurements[0].Time;
-        var last = measurements[^1].Time;
-        float Y(int grams) => bottom - 100f * (grams - lower) / (upper - lower);
+        var axis = MeasurementAxis.For(kind, measurements);
+        var type = MeasurementType.For(kind);
+        var first = measurements[0].MeasuredAt;
+        var last = measurements[^1].MeasuredAt;
+        float Y(decimal value) => bottom - 100f * (float)((value - axis.Lower) / (axis.Upper - axis.Lower));
         float X(DateTimeOffset time) => first == last ? (left + right) / 2 : left + (right - left) * (float)((time - first) / (last - first));
 
         paint.Color = Paper;
         canvas.DrawRoundRect(new SKRect(Margin, top - 7, Width - Margin, bottom + 26), 6, 6, paint);
-        for (var grams = lower; grams <= upper; grams += step)
+        if (kind == MeasurementKind.Temperature)
         {
-            var row = Y(grams);
+            paint.Color = new SKColor(219, 240, 226);
+            canvas.DrawRect(new SKRect(left, Y(TemperatureReading.NormalMaximum), right, Y(TemperatureReading.NormalMinimum)), paint);
+        }
+        foreach (var value in axis.Ticks())
+        {
+            var row = Y(value);
             Line(left, row, right, row, Rule);
-            Text($"{grams:N0} g", left - 8, row + 3, small, Slate, SKTextAlign.Right);
+            Text(type.Format(value), left - 8, row + 3, small, Slate, SKTextAlign.Right);
         }
         using var builder = new SKPathBuilder();
-        builder.MoveTo(X(first), Y(measurements[0].Grams));
-        foreach (var point in measurements.Skip(1)) builder.LineTo(X(point.Time), Y(point.Grams));
+        builder.MoveTo(X(first), Y(measurements[0].Value));
+        foreach (var point in measurements.Skip(1)) builder.LineTo(X(point.MeasuredAt), Y(point.Value));
         paint.Color = Teal;
         paint.IsStroke = true;
         paint.StrokeWidth = 1.8f;
         using var path = builder.Detach();
         canvas.DrawPath(path, paint);
         paint.IsStroke = false;
-        foreach (var point in measurements) canvas.DrawCircle(X(point.Time), Y(point.Grams), 2.5f, paint);
+        foreach (var point in measurements) canvas.DrawCircle(X(point.MeasuredAt), Y(point.Value), 2.5f, paint);
         Text(FeedingTime.Local(first).ToString("d MMM yyyy"), left, bottom + 17, small, Slate);
         if (FeedingTime.Today(first) != FeedingTime.Today(last))
             Text(FeedingTime.Local(last).ToString("d MMM yyyy"), right, bottom + 17, small, Slate, SKTextAlign.Right);

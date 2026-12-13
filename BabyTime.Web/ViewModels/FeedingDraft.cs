@@ -15,6 +15,5 @@ public sealed class FeedingDraft
     public SpitUp SpitUp { get; set; }
     public DiaperObservation Urine { get; set; }
     public DiaperObservation Stool { get; set; }
-    [MaxLength(5)] public string? Temperature { get; set; }
     [MaxLength(1000)] public string? Notes { get; set; }
 }

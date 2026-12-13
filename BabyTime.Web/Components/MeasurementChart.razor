@@ -1,0 +1,95 @@
+@using System.Globalization
+@inject UiText T
+
+<p class="weight-latest">
+    <span>@T["MeasurementLatestInRange"]</span>
+    <strong>@Type.Format(Measurements[^1].Value)</strong>
+    <time datetime="@last.ToString("O")">@FeedingTime.Local(last).ToString("d MMM HH:mm")</time>
+    @if (Kind == MeasurementKind.Temperature)
+    {
+        var status = TemperatureReading.Status(Measurements[^1].Value);
+        <span class="temperature-status temperature-@status.ToLowerInvariant()">@T["Temperature" + status]</span>
+    }
+</p>
+@if (Kind == MeasurementKind.Temperature && TemperatureReading.Status(Measurements[^1].Value) is var reading && reading != "Normal")
+{
+    <p class="temperature-advice temperature-@reading.ToLowerInvariant()">@T["TemperatureAdvice" + reading]</p>
+}
+<figure class="weight-figure">
+    <svg class="weight-chart" viewBox="0 0 640 264" role="img" aria-label="@T["MeasurementChartDescription"]">
+        @if (Kind == MeasurementKind.Temperature)
+        {
+            @foreach (var (bottom, top, status) in Bands)
+            {
+                var min = Math.Max(bottom, axis.Lower);
+                var max = Math.Min(top, axis.Upper);
+                if (max > min)
+                {
+                    <rect x="91" y="@Y(max)" width="526" height="@Coordinate(GraphY(min) - GraphY(max))"
+                          class="temperature-zone temperature-@status" />
+                }
+            }
+        }
+        @foreach (var value in ticks)
+        {
+            <g>
+                <line x1="91" x2="617" y1="@Y(value)" y2="@Y(value)" class="weight-grid-line" />
+                <text x="81" y="@Y(value)" text-anchor="end" dominant-baseline="middle">@Type.Format(value)</text>
+            </g>
+        }
+        @if (Measurements.Count > 1)
+        {
+            <polyline points="@points" class="weight-trend-line" />
+        }
+        @foreach (var entry in Measurements)
+        {
+            var statusClass = Kind == MeasurementKind.Temperature ? "temperature-" + TemperatureReading.Status(entry.Value).ToLowerInvariant() : "";
+            <circle cx="@X(entry.MeasuredAt)" cy="@Y(entry.Value)" r="5.5" class="weight-chart-point @statusClass">
+                <title>@FeedingTime.Local(entry.MeasuredAt).ToString("d MMM yyyy HH:mm") · @Type.Format(entry.Value)</title>
+            </circle>
+        }
+    </svg>
+    <figcaption class="weight-chart-dates">
+        <time datetime="@first.ToString("O")">@FeedingTime.Local(first).ToString(sameDay ? "d MMM yyyy HH:mm" : "d MMM yyyy")</time>
+        @if (last != first)
+        {
+            <time datetime="@last.ToString("O")">@FeedingTime.Local(last).ToString(sameDay ? "HH:mm" : "d MMM yyyy")</time>
+        }
+    </figcaption>
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public MeasurementKind Kind { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<Measurement> Measurements { get; set; } = default!;
+
+    private static readonly (decimal Bottom, decimal Top, string Status)[] Bands =
+    [
+        (0, TemperatureReading.ColdLimit, "low"),
+        (TemperatureReading.ColdLimit, TemperatureReading.NormalMinimum, "cool"),
+        (TemperatureReading.NormalMinimum, TemperatureReading.NormalMaximum, "normal"),
+        (TemperatureReading.NormalMaximum, TemperatureReading.FeverLimit, "warm"),
+        (TemperatureReading.FeverLimit, 1000, "high")
+    ];
+
+    private MeasurementType Type => MeasurementType.For(Kind);
+    private DateTimeOffset first;
+    private DateTimeOffset last;
+    private bool sameDay => FeedingTime.Today(first) == FeedingTime.Today(last);
+    private MeasurementAxis axis;
+    private IEnumerable<decimal> ticks = [];
+    private string points = "";
+
+    protected override void OnParametersSet()
+    {
+        first = Measurements[0].MeasuredAt;
+        last = Measurements[^1].MeasuredAt;
+        axis = MeasurementAxis.For(Kind, Measurements);
+        ticks = axis.Ticks();
+        points = string.Join(" ", Measurements.Select(entry => $"{X(entry.MeasuredAt)},{Y(entry.Value)}"));
+    }
+
+    private string X(DateTimeOffset value) => Coordinate(last == first ? 354 : 96 + 516 * ((value - first) / (last - first)));
+    private double GraphY(decimal value) => 236 - 211d * (double)((value - axis.Lower) / (axis.Upper - axis.Lower));
+    private string Y(decimal value) => Coordinate(GraphY(value));
+    private static string Coordinate(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

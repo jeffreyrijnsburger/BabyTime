@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">BabyTime</string>
+    <string name="offline">BabyTime is even onbereikbaar.</string>
+    <string name="retry">Opnieuw proberen</string>
+    <string name="download_started">Download gestart. Je vindt het bestand in Downloads.</string>
+    <string name="download_failed">Download starten is niet gelukt.</string>
+    <string name="no_app_for_link">Er is geen app gevonden om deze link te openen.</string>
+    <string name="no_file_picker">Er is geen app gevonden om een bestand te kiezen.</string>
+    <string name="browser_sign_in_failed">Inloggen via browser is niet gelukt. Probeer opnieuw of gebruik de gewone login.</string>
+    <string name="browser_sign_in_expired">De browseraanmelding is verlopen. Start opnieuw vanuit BabyTime.</string>
+</resources>

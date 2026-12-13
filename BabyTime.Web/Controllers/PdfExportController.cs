@@ -15,13 +15,18 @@ public sealed class PdfExportController(
     private static readonly (string Key, string Label)[] Sections =
     [
         ("dashboard", "Memos"), ("babyprofielen", "BabyProfiles"), ("voeding", "Feeding"), ("gewicht", "Weight"),
+        ("temperatuur", "Temperature"), ("lengte", "Length"),
         ("taken", "Checklist"), ("aankopen", "Purchases"), ("fotos", "Photos"), ("bestanden", "Files"), ("chat", "Chat")
     ];
 
     [HttpGet("/export/pdf/{section}")]
-    public async Task<IActionResult> Download(string section, CancellationToken cancellation)
+    public async Task<IActionResult> Download(string section, [FromQuery] int? baby, [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to, CancellationToken cancellation)
     {
         var all = section == "dossier";
+        var measurement = section is "gewicht" or "temperatuur" or "lengte";
+        var range = measurement ? new MeasurementRange(from, to) : default;
+        if (measurement && (!ModelState.IsValid || !range.IsValid)) return BadRequest();
         var selected = Sections.Where(item => all || item.Key == section).ToArray();
         if (selected.Length == 0) return NotFound();
 
@@ -30,8 +35,9 @@ public sealed class PdfExportController(
         var title = all ? text["ExportDossier"] : text[selected[0].Label];
         using var pdf = new BabyPdfDocument(title, local.ToString("g"), cancellation);
 
-        var babies = selected.Any(x => x.Key is "babyprofielen" or "voeding" or "gewicht")
-            ? await db.BabyProfiles.AsNoTracking().OrderBy(x => x.DueDate).ThenBy(x => x.Id).ToListAsync(cancellation)
+        var babies = selected.Any(x => x.Key is "babyprofielen" or "voeding" or "gewicht" or "temperatuur" or "lengte")
+            ? await db.BabyProfiles.AsNoTracking().Where(x => !measurement || baby == null || x.Id == baby)
+                .OrderBy(x => x.DueDate).ThenBy(x => x.Id).ToListAsync(cancellation)
             : [];
         var links = selected.Any(x => x.Key is "taken" or "aankopen" or "fotos")
             ? (await db.RelatedLinks.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.Id).ToListAsync(cancellation))
@@ -46,7 +52,9 @@ public sealed class PdfExportController(
                 case "dashboard": await WriteMemosAsync(pdf, cancellation); break;
                 case "babyprofielen": WriteProfiles(pdf, babies); break;
                 case "voeding": await WriteFeedingAsync(pdf, babies, now, cancellation); break;
-                case "gewicht": await WriteWeightAsync(pdf, babies, cancellation); break;
+                case "gewicht": await WriteMeasurementsAsync(pdf, babies, MeasurementKind.Weight, range, cancellation); break;
+                case "temperatuur": await WriteMeasurementsAsync(pdf, babies, MeasurementKind.Temperature, range, cancellation); break;
+                case "lengte": await WriteMeasurementsAsync(pdf, babies, MeasurementKind.Length, range, cancellation); break;
                 case "taken": await WriteChecklistAsync(pdf, links!, cancellation); break;
                 case "aankopen": await WritePurchasesAsync(pdf, links!, cancellation); break;
                 case "fotos": await WritePhotosAsync(pdf, links!, cancellation); break;
@@ -79,7 +87,7 @@ public sealed class PdfExportController(
 
     private async Task WriteFeedingAsync(BabyPdfDocument pdf, List<BabyProfile> babies, DateTimeOffset now, CancellationToken cancellation)
     {
-        var feedings = (await db.FeedingSessions.AsNoTracking().Include(x => x.CreatedByUser).OrderBy(x => x.StartedAt)
+        var feedings = (await db.FeedingSessions.AsNoTracking().VisibleInFeeding().Include(x => x.CreatedByUser).OrderBy(x => x.StartedAt)
             .ThenBy(x => x.Id).ToListAsync(cancellation)).ToLookup(x => x.BabyProfileId);
         if (babies.Count == 0) pdf.Empty(text["ExportEmpty"]);
 
@@ -102,24 +110,29 @@ public sealed class PdfExportController(
                     entry.SpitUp == SpitUp.NotRecorded ? null : Field("FeedingSpitLabel", text["FeedingSpitSummary" + entry.SpitUp]),
                     entry.Urine == DiaperObservation.NotRecorded ? null : Field("FeedingUrine", text["FeedingDiaper" + entry.Urine]),
                     entry.Stool == DiaperObservation.NotRecorded ? null : Field("FeedingStool", text["FeedingDiaper" + entry.Stool]),
-                    entry.TemperatureCelsius is { } temp ? $"{temp:0.0} °C" : null,
                     entry.CreatedByUser?.DisplayName);
                 pdf.Entry(DateTimeLabel(entry.StartedAt), facts, entry.Notes);
             }
         }
     }
 
-    private async Task WriteWeightAsync(BabyPdfDocument pdf, List<BabyProfile> babies, CancellationToken cancellation)
+    private async Task WriteMeasurementsAsync(BabyPdfDocument pdf, List<BabyProfile> babies, MeasurementKind kind,
+        MeasurementRange range, CancellationToken cancellation)
     {
-        var measurements = (await db.WeightMeasurements.AsNoTracking().OrderBy(x => x.MeasuredAt).ThenBy(x => x.Id)
-            .ToListAsync(cancellation)).ToLookup(x => x.BabyProfileId);
         if (babies.Count == 0) pdf.Empty(text["ExportEmpty"]);
+        var type = MeasurementType.For(kind);
         foreach (var baby in babies)
         {
             pdf.Section(baby.Nickname);
-            if (!measurements.Contains(baby.Id)) { pdf.Empty(text["ExportEmpty"]); continue; }
-            pdf.WeightChart(measurements[baby.Id].Select(x => (x.MeasuredAt, x.Grams)).ToArray());
-            foreach (var row in measurements[baby.Id]) pdf.Entry(DateTimeLabel(row.MeasuredAt), $"{row.Grams:N0} g");
+            var rows = await MeasurementHistory.Query(db, kind, baby.Id, range).ToListAsync(cancellation);
+            if (rows.Count == 0) { pdf.Empty(text["ExportEmpty"]); continue; }
+            pdf.MeasurementChart(kind, rows);
+            foreach (var row in rows)
+            {
+                var value = type.Format(row.Value);
+                if (kind == MeasurementKind.Temperature) value = Facts(value, text["Temperature" + TemperatureReading.Status(row.Value)]);
+                pdf.Entry(DateTimeLabel(row.MeasuredAt), value);
+            }
         }
     }
 

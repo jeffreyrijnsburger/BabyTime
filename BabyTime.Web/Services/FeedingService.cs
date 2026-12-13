@@ -1,4 +1,3 @@
-using System.Globalization;
 using BabyTime.Data;
 using BabyTime.Models;
 using BabyTime.ViewModels;
@@ -29,7 +28,7 @@ public sealed class FeedingService(IDbContextFactory<ApplicationDbContext> facto
         var active = await query.SingleOrDefaultAsync(x => x.CompletedAt == null);
         var last = await query.Where(x => x.CompletedAt != null && x.RecordedSides != FeedingSides.None)
             .OrderByDescending(x => x.StartedAt).FirstOrDefaultAsync();
-        var history = await query.Where(x => x.CompletedAt != null && x.StartedAt >= start && x.StartedAt < end)
+        var history = await query.VisibleInFeeding().Where(x => x.CompletedAt != null && x.StartedAt >= start && x.StartedAt < end)
             .Include(x => x.CreatedByUser).OrderByDescending(x => x.StartedAt).ToListAsync();
         return new(babies, active, last, history);
     }
@@ -89,18 +88,9 @@ public sealed class FeedingService(IDbContextFactory<ApplicationDbContext> facto
         if (start > now || start.AddMinutes((double)(left + right)) > now.AddSeconds(1))
             throw new ArgumentException("FeedingFuture");
 
-        decimal? temperature = null;
-        if (!string.IsNullOrWhiteSpace(draft.Temperature))
-        {
-            if (!decimal.TryParse(draft.Temperature.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint,
-                    CultureInfo.InvariantCulture, out var value) || value is < 0 or > 100 || value != decimal.Round(value, 1))
-                throw new ArgumentException("FeedingInvalidTemperature");
-            temperature = value;
-        }
-
         if (sides == FeedingSides.None && draft.SpitUp == SpitUp.NotRecorded &&
             draft.Urine == DiaperObservation.NotRecorded && draft.Stool == DiaperObservation.NotRecorded &&
-            temperature is null && string.IsNullOrWhiteSpace(draft.Notes))
+            string.IsNullOrWhiteSpace(draft.Notes))
             throw new ArgumentException("FeedingEmptyEntry");
 
         await using var db = await factory.CreateDbContextAsync();
@@ -139,7 +129,6 @@ public sealed class FeedingService(IDbContextFactory<ApplicationDbContext> facto
         feeding.SpitUp = draft.SpitUp;
         feeding.Urine = draft.Urine;
         feeding.Stool = draft.Stool;
-        feeding.TemperatureCelsius = temperature;
         feeding.Notes = string.IsNullOrWhiteSpace(draft.Notes) ? null : draft.Notes.Trim();
         feeding.Revision++;
         await SaveAsync(db);
@@ -176,4 +165,14 @@ public sealed class FeedingService(IDbContextFactory<ApplicationDbContext> facto
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         { throw new FeedingConflictException(); }
     }
+}
+
+internal static class FeedingHistory
+{
+    // Temperatures move to their own page, while the original rows are retained for rollback.
+    public static IQueryable<FeedingSession> VisibleInFeeding(this IQueryable<FeedingSession> query) =>
+        query.Where(entry => entry.TemperatureCelsius == null || entry.CompletedAt == null ||
+            entry.RecordedSides != FeedingSides.None || entry.Urine != DiaperObservation.NotRecorded ||
+            entry.Stool != DiaperObservation.NotRecorded || entry.SpitUp != SpitUp.NotRecorded ||
+            entry.Notes != null && entry.Notes.Trim() != "");
 }

@@ -1,0 +1,12 @@
+<resources>
+    <color name="launcher_background">#E3F3EB</color>
+    <color name="app_background">#F3F6F7</color>
+    <color name="primary">#10584F</color>
+    <style name="BabyTimeTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:colorAccent">@color/primary</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

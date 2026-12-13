@@ -363,6 +363,39 @@ namespace BabyTime.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BabyTime.Models.HealthMeasurement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BabyProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("MeasuredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BabyProfileId", "Kind", "MeasuredAt");
+
+                    b.ToTable("HealthMeasurements", t =>
+                        {
+                            t.HasCheckConstraint("CK_HealthMeasurement_Value", "(\"Kind\" = 1 AND \"Value\" BETWEEN 0 AND 100) OR (\"Kind\" = 2 AND \"Value\" BETWEEN 0.1 AND 300)");
+                        });
+                });
+
             modelBuilder.Entity("BabyTime.Models.PurchaseItem", b =>
                 {
                     b.Property<int>("Id")
@@ -722,6 +755,17 @@ namespace BabyTime.Migrations
                     b.Navigation("BabyProfile");
 
                     b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("BabyTime.Models.HealthMeasurement", b =>
+                {
+                    b.HasOne("BabyTime.Models.BabyProfile", "BabyProfile")
+                        .WithMany()
+                        .HasForeignKey("BabyProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BabyProfile");
                 });
 
             modelBuilder.Entity("BabyTime.Models.TrustedAndroidDevice", b =>

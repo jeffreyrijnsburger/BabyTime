@@ -1,0 +1,163 @@
+@using Microsoft.AspNetCore.Components.Forms
+@inject UiText T
+
+<PageTitle>@T[Type.Label]</PageTitle>
+
+<div class="weight-page">
+    <header class="feeding-page-heading">
+        <h1>@T[Type.Label]</h1>
+        @if (babies?.Count > 1)
+        {
+            <label class="feeding-baby-picker"><span>@T["Baby"]</span>
+                <select class="form-select" @bind="babyId" @bind:after="SelectBabyAsync" disabled="@busy">
+                    @foreach (var baby in babies) { <option value="@baby.Id">@baby.Nickname</option> }
+                </select>
+            </label>
+        }
+        else if (babies?.FirstOrDefault() is { } baby)
+        {
+            <span class="feeding-baby-name">@baby.Nickname</span>
+        }
+        @if (babyId != 0)
+        {
+            <PdfExportLink Section="@Type.Route" Query="@($"?baby={babyId}&from={range.From:yyyy-MM-dd}&to={range.To:yyyy-MM-dd}")" />
+        }
+    </header>
+
+    @if (error is not null)
+    {
+        <div class="app-alert app-alert-error" role="alert">@error</div>
+    }
+    @if (notice is not null)
+    {
+        <p class="measurement-notice" role="status">@notice</p>
+    }
+    @if (babies is null && error is null)
+    {
+        <p role="status">@T["WeightLoading"]</p>
+    }
+    else if (babies?.Count == 0)
+    {
+        <section class="feeding-surface">
+            <h2>@T["NoBabies"]</h2>
+            <a class="btn feeding-add" href="@AppRoutes.Babies">@T["NewBaby"]</a>
+        </section>
+    }
+    else if (measurements is not null)
+    {
+        <div class="weight-overview">
+            <section class="feeding-surface weight-chart-card" aria-labelledby="measurement-trend">
+                <h2 id="measurement-trend">@T[Type.Label + "Trend"]</h2>
+                <fieldset class="measurement-range" disabled="@busy">
+                    <legend>@T["MeasurementPeriod"]</legend>
+                    <div class="measurement-presets">
+                        @foreach (var days in Presets)
+                        {
+                            <button type="button" class="btn btn-soft" aria-pressed="@(activePreset == days ? "true" : "false")"
+                                    @onclick="() => PickPresetAsync(days)">@(string.Format(T["MeasurementDays"], days))</button>
+                        }
+                        <button type="button" class="btn btn-soft" aria-pressed="@(activePreset == 0 ? "true" : "false")"
+                                @onclick="() => PickPresetAsync(0)">@T["MeasurementAll"]</button>
+                    </div>
+                </fieldset>
+                @if (measurements.Count == 0)
+                {
+                    <p class="feeding-chart-empty" role="status">@T[range == default ? Type.Label + "Empty" : "MeasurementRangeEmpty"]</p>
+                }
+                else
+                {
+                    <MeasurementChart Kind="Kind" Measurements="measurements" />
+                }
+                @if (Kind == MeasurementKind.Temperature)
+                {
+                    <div class="temperature-legend" aria-label="@T["TemperatureZones"]">
+                        <span class="temperature-status temperature-low">@T["TemperatureLowRange"]</span>
+                        <span class="temperature-status temperature-cool">@T["TemperatureCoolRange"]</span>
+                        <span class="temperature-status temperature-normal">@T["TemperatureNormalRange"]</span>
+                        <span class="temperature-status temperature-warm">@T["TemperatureWarmRange"]</span>
+                        <span class="temperature-status temperature-high">@T["TemperatureHighRange"]</span>
+                    </div>
+                    <p class="temperature-source">
+                        <a href="https://www.thuisarts.nl/kind-met-koorts/mijn-kind-heeft-koorts" target="_blank" rel="noopener noreferrer">@T["TemperatureAdviceLink"]</a>
+                        <a href="https://deverloskundige.nl/themas/na-de-bevalling/de-eerste-24-uur-met-je-baby" target="_blank" rel="noopener noreferrer">@T["TemperatureNewbornLink"]</a>
+                    </p>
+                }
+                <details class="measurement-custom-range">
+                    <summary>@T["MeasurementCustom"]</summary>
+                    <fieldset class="measurement-custom" disabled="@busy">
+                        <label>@T["MeasurementFrom"]<InputDate class="form-control" @bind-Value="from" /></label>
+                        <label>@T["MeasurementTo"]<InputDate class="form-control" @bind-Value="to" /></label>
+                        <button type="button" class="btn btn-soft" @onclick="() => ApplyRangeAsync(new(from, to))">@T["MeasurementApply"]</button>
+                    </fieldset>
+                </details>
+            </section>
+            <section class="feeding-surface" aria-labelledby="measurement-form">
+                <h2 id="measurement-form">@T[draft.Id is null ? "MeasurementAdd" : "MeasurementEdit"]</h2>
+                <EditForm Model="draft" @key="draft" OnValidSubmit="SaveAsync" FormName="measurement">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+                    <fieldset class="feeding-editor-fields weight-form" disabled="@busy">
+                        <label>@T["FeedingDateTime"]
+                            <InputDate Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="draft.MeasuredLocal" />
+                        </label>
+                        <label>@T[Type.Label + "Value"]
+                            <InputText class="form-control" @bind-Value="draft.Value" placeholder="@Type.Example" inputmode="@(Kind == MeasurementKind.Weight ? "numeric" : "decimal")" maxlength="8" required />
+                        </label>
+                        <div class="feeding-editor-actions">
+                            <button type="submit" class="btn feeding-add">@T["Save"]</button>
+                            @if (draft.Id is not null)
+                            {
+                                <button type="button" class="btn btn-soft" @onclick="ResetEditor">@T["Cancel"]</button>
+                            }
+                        </div>
+                    </fieldset>
+                </EditForm>
+            </section>
+        </div>
+
+        @if (measurements.Count > 0)
+        {
+            <section class="feeding-surface weight-history" aria-labelledby="measurement-history">
+                <h2 id="measurement-history">@T["WeightHistory"]</h2>
+                <div class="feeding-data-scroll">
+                    <table class="table">
+                        <thead><tr><th scope="col">@T["FeedingDateTime"]</th><th scope="col">@T[Type.Label + "Value"]</th><th scope="col"><span class="visually-hidden">@T["Edit"]</span></th></tr></thead>
+                        <tbody>
+                            @foreach (var entry in measurements.AsEnumerable().Reverse())
+                            {
+                                <tr @key="entry.Id">
+                                    <th scope="row">@FeedingTime.Local(entry.MeasuredAt).ToString("d MMM yyyy HH:mm")</th>
+                                    <td>
+                                        @Type.Number(entry.Value)
+                                        @if (Kind == MeasurementKind.Temperature)
+                                        {
+                                            var status = TemperatureReading.Status(entry.Value);
+                                            <span class="temperature-status temperature-@status.ToLowerInvariant()">@T["Temperature" + status]</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (deleteId == entry.Id)
+                                        {
+                                            <div class="feeding-delete-confirm">
+                                                <p>@T["WeightDelete"]</p>
+                                                <button type="button" class="btn feeding-danger" disabled="@busy" @onclick="() => DeleteAsync(entry)">@T["Delete"]</button>
+                                                <button type="button" class="btn btn-soft" disabled="@busy" @onclick="() => deleteId = null">@T["Cancel"]</button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="weight-actions">
+                                                <button type="button" class="feeding-text-button" disabled="@busy" @onclick="() => Edit(entry)">@T["Edit"]</button>
+                                                <button type="button" class="feeding-text-button feeding-danger-text" disabled="@busy" @onclick="() => deleteId = entry.Id">@T["Delete"]</button>
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+    }
+</div>

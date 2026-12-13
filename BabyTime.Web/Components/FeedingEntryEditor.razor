@@ -57,9 +57,6 @@
                 </fieldset>
                 <FeedingDiaperChoices Label="@T["FeedingUrine"]" @bind-Value="Draft.Urine" />
                 <FeedingDiaperChoices Label="@T["FeedingStool"]" @bind-Value="Draft.Stool" />
-                <label>@T["FeedingTemperature"]
-                    <InputText class="form-control" @bind-Value="Draft.Temperature" inputmode="decimal" maxlength="5" placeholder="@T["FeedingTemperatureExample"]" />
-                </label>
                 <label class="span-2">@T["FeedingOptionalNotes"]<InputTextArea class="form-control" @bind-Value="Draft.Notes" maxlength="1000" rows="3" /></label>
             </div>
         </fieldset>

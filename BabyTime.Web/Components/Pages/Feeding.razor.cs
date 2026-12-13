@@ -203,7 +203,6 @@ public partial class Feeding
             RightMinutes = feeding.RightMilliseconds == 0 ? null : decimal.Round(feeding.RightMilliseconds / 60000m, 2),
             Sides = feeding.Sides, LastSide = feeding.LastSide, SpitUp = feeding.SpitUp, Notes = feeding.Notes,
             Urine = feeding.Urine, Stool = feeding.Stool,
-            Temperature = feeding.TemperatureCelsius?.ToString("0.0", CultureInfo.CurrentCulture)
         };
         editorKey = Guid.NewGuid();
         error = null;

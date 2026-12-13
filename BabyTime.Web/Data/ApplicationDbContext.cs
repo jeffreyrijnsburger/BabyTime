@@ -27,6 +27,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<WeightMeasurement> WeightMeasurements => Set<WeightMeasurement>();
 
+    public DbSet<HealthMeasurement> HealthMeasurements => Set<HealthMeasurement>();
+
     public DbSet<TrustedAndroidDevice> TrustedAndroidDevices => Set<TrustedAndroidDevice>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -55,6 +57,16 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             weight.HasOne(x => x.BabyProfile).WithMany().HasForeignKey(x => x.BabyProfileId).OnDelete(DeleteBehavior.Restrict);
             weight.HasIndex(x => new { x.BabyProfileId, x.MeasuredAt });
             weight.ToTable(table => table.HasCheckConstraint("CK_Weight_Grams", "\"Grams\" BETWEEN 1 AND 99999"));
+        });
+
+        builder.Entity<HealthMeasurement>(measurement =>
+        {
+            measurement.Property(x => x.Revision).IsConcurrencyToken();
+            measurement.Property(x => x.Value).HasPrecision(4, 1);
+            measurement.HasOne(x => x.BabyProfile).WithMany().HasForeignKey(x => x.BabyProfileId).OnDelete(DeleteBehavior.Restrict);
+            measurement.HasIndex(x => new { x.BabyProfileId, x.Kind, x.MeasuredAt });
+            measurement.ToTable(table => table.HasCheckConstraint("CK_HealthMeasurement_Value",
+                "(\"Kind\" = 1 AND \"Value\" BETWEEN 0 AND 100) OR (\"Kind\" = 2 AND \"Value\" BETWEEN 0.1 AND 300)"));
         });
 
         builder.Entity<TrustedAndroidDevice>(device =>

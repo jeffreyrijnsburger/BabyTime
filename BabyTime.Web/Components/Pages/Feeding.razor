@@ -196,12 +196,11 @@
                                                             @if (feeding.CreatedByUser is { } author) { <span>@author.DisplayName</span> }
                                                         </span>
                                                     }
-                                                    @if (feeding.Urine != DiaperObservation.NotRecorded || feeding.Stool != DiaperObservation.NotRecorded || feeding.TemperatureCelsius is not null)
+                                                    @if (feeding.Urine != DiaperObservation.NotRecorded || feeding.Stool != DiaperObservation.NotRecorded)
                                                     {
                                                         <ul class="feeding-observation-list">
                                                             @if (feeding.Urine != DiaperObservation.NotRecorded) { <li>@T["FeedingUrine"]: @T["FeedingDiaper" + feeding.Urine]</li> }
                                                             @if (feeding.Stool != DiaperObservation.NotRecorded) { <li>@T["FeedingStool"]: @T["FeedingDiaper" + feeding.Stool]</li> }
-                                                            @if (feeding.TemperatureCelsius is { } temp) { <li>@temp.ToString("0.0") °C</li> }
                                                         </ul>
                                                     }
                                                     @if (!string.IsNullOrWhiteSpace(feeding.Notes)) { <p>@feeding.Notes</p> }

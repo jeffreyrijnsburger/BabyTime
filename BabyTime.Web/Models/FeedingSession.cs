@@ -24,6 +24,7 @@ public sealed class FeedingSession
     public SpitUp SpitUp { get; set; }
     public DiaperObservation Urine { get; set; }
     public DiaperObservation Stool { get; set; }
+    // Historical data copied by the health measurements migration.
     public decimal? TemperatureCelsius { get; set; }
     [NotMapped]
     public FeedingSides Sides => RecordedSides ?? ((LeftMilliseconds > 0, RightMilliseconds > 0) switch
