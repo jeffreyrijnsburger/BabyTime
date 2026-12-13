@@ -26,7 +26,7 @@ public partial class Feeding
     private DateTimeOffset now;
     private FeedingDraft? draft;
     private Guid editorKey;
-    private Guid? deleteId;
+    private (Guid Id, int Revision)? pendingDelete;
     private Guid? observationId;
     private Guid? dismissedSpitId;
     private bool lastObservation;
@@ -72,6 +72,7 @@ public partial class Feeding
         if (date == anchorDate && period == selectedPeriod && side == sideFilter && spit == spitFilter && baby == babyId) return;
         anchorDate = date; selectedPeriod = period; sideFilter = side; spitFilter = spit; babyId = baby;
         visibleEntries = 20;
+        pendingDelete = null;
         await RefreshAsync();
     }
 
@@ -176,6 +177,7 @@ public partial class Feeding
     private void OpenObservation(Guid id, bool isLast)
     {
         if (ControlsLocked) return;
+        pendingDelete = null;
         observationId = observationId == id && lastObservation == isLast ? null : id;
         lastObservation = isLast;
     }
@@ -192,6 +194,7 @@ public partial class Feeding
         };
         editorKey = Guid.NewGuid();
         error = null;
+        pendingDelete = null;
         CloseObservation();
     }
 
@@ -208,6 +211,7 @@ public partial class Feeding
         };
         editorKey = Guid.NewGuid();
         error = null;
+        pendingDelete = null;
         CloseObservation();
     }
 
@@ -224,35 +228,43 @@ public partial class Feeding
             anchorDate = DateOnly.FromDateTime(saving.StartedLocal);
             draft = another ? new FeedingDraft { StartedLocal = saving.StartedLocal } : null;
             if (another) editorKey = Guid.NewGuid();
-            deleteId = null;
+            pendingDelete = null;
             ResetFiltersCore();
             UpdateUrl();
         });
     }
 
-    private void CloseEditor() { draft = null; deleteId = null; error = null; }
-    private void AskDelete(Guid id) => deleteId = id;
-    private void AskDeleteDraft() { if (draft?.Id is { } id) AskDelete(id); }
-    private Task DeleteDraftAsync()
+    private void CloseEditor() { draft = null; pendingDelete = null; error = null; }
+    private void AskDelete(Guid id, int revision)
     {
-        if (draft?.Id is not { } id) return Task.CompletedTask;
-        var revision = draft.Revision;
-        return RunAsync(() => Feedings.DeleteAsync(id, revision), "Deleted", CloseEditor);
+        if (busy) return;
+        pendingDelete = (id, revision);
+        CloseObservation();
     }
-    private void CancelDelete() => deleteId = null;
-    private Task DeleteAsync(FeedingSession feeding) => RunAsync(
-        () => Feedings.DeleteAsync(feeding.Id, feeding.Revision), "Deleted", () =>
+
+    private void AskDeleteDraft()
+    {
+        if (draft?.Id is { } id) AskDelete(id, draft.Revision);
+    }
+
+    private void CancelDelete() => pendingDelete = null;
+
+    private Task DeleteConfirmedAsync(Guid? id)
+    {
+        if (busy || userId is null || pendingDelete is not { } target || target.Id != id) return Task.CompletedTask;
+        pendingDelete = null;
+        return RunAsync(() => Feedings.DeleteAsync(target.Id, target.Revision), "Deleted", () =>
         {
-            deleteId = null;
-            if (draft?.Id == feeding.Id) draft = null;
+            if (draft?.Id == target.Id) CloseEditor();
         });
+    }
 
     private async Task SelectBabyAsync(ChangeEventArgs args)
     {
         if (ControlsLocked || !int.TryParse(args.Value?.ToString(), out var id)) return;
         var previous = babyId;
         babyId = id;
-        deleteId = null;
+        pendingDelete = null;
         observationId = null;
         dismissedSpitId = null;
         await RefreshAsync();
@@ -285,6 +297,7 @@ public partial class Feeding
         selectedPeriod = period;
         visibleEntries = 20;
         observationId = null;
+        pendingDelete = null;
         await RefreshAsync();
         if (loadError is not null) { anchorDate = previousDate; selectedPeriod = previousPeriod; }
         else UpdateUrl();
@@ -312,6 +325,7 @@ public partial class Feeding
         if (overview is null) return;
         visibleEntries = 20;
         observationId = null;
+        pendingDelete = null;
         report = FeedingReport.Build(Window, overview.History, Filters);
     }
     private void ShowMore() => visibleEntries += 20;

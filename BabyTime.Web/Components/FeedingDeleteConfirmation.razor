@@ -1,0 +1,15 @@
+@inject UiText T
+
+<div class="feeding-delete-confirm" role="group" aria-label="@T["FeedingDeleteQuestion"]">
+    <p>@T["FeedingDeleteQuestion"]</p>
+    <button type="button" class="btn feeding-danger" disabled="@Busy" @onclick="OnConfirm">
+        <FeedingIcon Name="trash" /> @T["Delete"]
+    </button>
+    <button type="button" class="btn btn-soft" disabled="@Busy" @onclick="OnKeep">@T["FeedingKeep"]</button>
+</div>
+
+@code {
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnKeep { get; set; }
+}

@@ -1167,7 +1167,7 @@ label {
 .feeding-later { margin-top: .25rem; }
 .feeding-observation-link { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; width: 100%; min-height: 2.85rem; margin-top: .65rem; padding: .3rem 0; border: 0; background: transparent; color: var(--ink); text-align: left; font-size: .875rem; }
 .feeding-observation-link > span:first-child { color: var(--muted); }
-.feeding-observation-edit { color: var(--primary-strong); margin-left: auto; text-decoration: underline; text-underline-offset: 3px; }
+.feeding-observation-edit { display: inline-flex; color: var(--primary-strong); margin-inline-start: auto; }
 .feeding-overview { min-width: 0; }
 .feeding-overview-heading { margin-bottom: 1.25rem; }
 .feeding-overview-heading h2 { font-size: 1.375rem; }
@@ -1268,8 +1268,11 @@ label {
 .feeding-entry-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; }
 .feeding-observation-status { min-height: 2.75rem; padding: .3rem 0; background: transparent; border: 0; color: var(--muted); font-size: .8125rem; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .feeding-observation-status.has-spit-up { color: var(--primary-strong); font-weight: 650; }
-.feeding-edit-button { font-size: .8125rem; }
-.feeding-edit-button svg { width: 16px; height: 16px; }
+.feeding-record-actions, .feeding-last-heading-actions { display: flex; align-items: center; gap: .45rem; }
+.feeding-record-actions { margin-inline-start: auto; }
+.feeding-last-heading-actions > span { color: var(--muted); font-size: .875rem; }
+.btn.feeding-record-icon { display: inline-grid; place-items: center; flex: 0 0 auto; width: 2.75rem; min-height: 2.75rem; padding: 0; }
+.feeding-record-icon svg, .feeding-observation-edit svg { width: 18px; height: 18px; }
 .feeding-day-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 1.25rem 0 .5rem; }
 .feeding-day-heading h4 { margin: 0; font-size: .9375rem; font-weight: 700; }
 .feeding-inline-observation { padding: 1rem 0 .25rem 3.8rem; }

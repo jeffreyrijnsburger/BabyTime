@@ -6,7 +6,7 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
-        <Version>0.7.6</Version>
+        <Version>0.7.7</Version>
         <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**;bin\\**;obj\\**</DefaultItemExcludes>
     </PropertyGroup>
 

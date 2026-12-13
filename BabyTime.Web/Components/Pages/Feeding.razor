@@ -72,10 +72,16 @@
                             }
                             <button class="btn feeding-finish" disabled="@busy" @onclick="() => TimerAsync(FeedingAction.Finish)"><FeedingIcon Name="check" /> @T["FeedingFinishShort"]</button>
                         </div>
-                        <div class="feeding-timer-footer"><span>@T["FeedingSavedAutomatically"]</span><button type="button" class="feeding-text-button feeding-danger-text" disabled="@busy" @onclick="() => AskDelete(active.Id)">@T["FeedingDiscardShort"]</button></div>
-                        @if (deleteId == active.Id)
+                        <div class="feeding-timer-footer">
+                            <span>@T["FeedingSavedAutomatically"]</span>
+                            <button type="button" class="btn feeding-danger feeding-record-icon" disabled="@busy"
+                                    aria-label="@T["FeedingDiscardShort"]" title="@T["FeedingDiscardShort"]"
+                                    aria-expanded="@(pendingDelete?.Id == active.Id ? "true" : "false")"
+                                    @onclick="() => AskDelete(active.Id, active.Revision)"><FeedingIcon Name="trash" /></button>
+                        </div>
+                        @if (pendingDelete?.Id == active.Id)
                         {
-                            <div class="feeding-delete-confirm"><p>@T["FeedingDeleteQuestion"]</p><button type="button" class="btn feeding-danger" disabled="@busy" @onclick="() => DeleteAsync(active)"><FeedingIcon Name="trash" /> @T["Delete"]</button><button type="button" class="btn btn-soft" @onclick="CancelDelete">@T["FeedingKeep"]</button></div>
+                            <FeedingDeleteConfirmation Busy="busy" OnConfirm="() => DeleteConfirmedAsync(active.Id)" OnKeep="CancelDelete" />
                         }
                     }
                     else
@@ -94,7 +100,15 @@
                 @if (overview.Last is { } last)
                 {
                     <section class="feeding-last" aria-labelledby="last-feeding-heading">
-                        <div class="feeding-section-heading"><h2 id="last-feeding-heading">@T["FeedingLast"]</h2><span>@Ago(last.StartedAt)</span></div>
+                        <div class="feeding-section-heading">
+                            <h2 id="last-feeding-heading">@T["FeedingLast"]</h2>
+                            <div class="feeding-last-heading-actions">
+                                <span>@Ago(last.StartedAt)</span>
+                                <button type="button" class="btn btn-soft feeding-record-icon" disabled="@ControlsLocked"
+                                        aria-label="@T["FeedingEditLast"]" title="@T["FeedingEditLast"]"
+                                        @onclick="() => EditEntry(last)"><FeedingIcon Name="edit" /></button>
+                            </div>
+                        </div>
                         <div class="feeding-last-facts"><strong>@Local(last.StartedAt).ToString(FeedingTime.Today(last.StartedAt) == FeedingTime.Today(now) ? "HH:mm" : "d MMM HH:mm")</strong><span>@EntryDuration(last)</span><span>@T["FeedingEndedOn"] <strong>@Side(last.LastSide).ToLower()</strong></span></div>
                         <section class="feeding-next" aria-labelledby="next-feeding-heading">
                             <h3 id="next-feeding-heading">@T["FeedingNext"]</h3>
@@ -118,7 +132,6 @@
                                 }
                             </dl>
                         </section>
-                        <button type="button" class="feeding-text-button" disabled="@ControlsLocked" @onclick="() => EditEntry(last)"><FeedingIcon Name="edit" /> @T["FeedingAddObservations"]</button>
                         @if ((last.SpitUp == SpitUp.NotRecorded && dismissedSpitId != last.Id) || (observationId == last.Id && lastObservation))
                         {
                             <fieldset class="feeding-observation feeding-last-observation">
@@ -134,7 +147,9 @@
                         }
                         else
                         {
-                            <button type="button" class="feeding-observation-link" disabled="@(busy || draft is not null)" @onclick="() => OpenObservation(last.Id, true)"><span>@T["FeedingSpitLabel"]</span> <strong>@ObservationSummary(last.SpitUp)</strong><span class="feeding-observation-edit">@T["Edit"]</span></button>
+                            <button type="button" class="feeding-observation-link" disabled="@ControlsLocked" title="@T["Edit"]"
+                                    aria-label="@($"{T["FeedingSpitLabel"]}: {ObservationSummary(last.SpitUp)}. {T["Edit"]}")"
+                                    @onclick="() => OpenObservation(last.Id, true)"><span>@T["FeedingSpitLabel"]</span> <strong>@ObservationSummary(last.SpitUp)</strong><span class="feeding-observation-edit"><FeedingIcon Name="edit" /></span></button>
                         }
                     </section>
                 }
@@ -145,9 +160,9 @@
                     <h2 id="overview-heading">@T["FeedingOverview"]</h2>
                     <button class="btn feeding-add" disabled="@ControlsLocked" @onclick="NewEntry"><FeedingIcon Name="plus" /> @T["FeedingManual"]</button>
                 </div>
-                @if (draft is not null && (draft.Id is null || DetachedEditor))
+                @if (draft is { } editorDraft && (editorDraft.Id is null || DetachedEditor))
                 {
-                    <FeedingEntryEditor @key="editorKey" Draft="draft" Busy="busy" Error="@DisplayError" OnSave="SaveDraftAsync" OnSaveAndNext="SaveAndNextAsync" OnClose="CloseEditor" ConfirmDelete="@(draft.Id is not null && deleteId == draft.Id)" OnAskDelete="AskDeleteDraft" OnKeep="CancelDelete" OnDelete="DeleteDraftAsync" />
+                    <FeedingEntryEditor @key="editorKey" Draft="editorDraft" Busy="busy" Error="@DisplayError" OnSave="SaveDraftAsync" OnSaveAndNext="SaveAndNextAsync" OnClose="CloseEditor" ConfirmDelete="@(editorDraft.Id is not null && pendingDelete?.Id == editorDraft.Id)" OnAskDelete="AskDeleteDraft" OnKeep="CancelDelete" OnDelete="() => DeleteConfirmedAsync(editorDraft.Id)" />
                 }
                 <div class="feeding-segmented feeding-periods" role="group" aria-label="@T["FeedingPeriod"]">
                     @foreach (var period in Enum.GetValues<FeedingPeriod>())
@@ -247,10 +262,25 @@
                                                     }
                                                     <div class="feeding-entry-actions">
                                                         <button class="feeding-observation-status @(feeding.HasSpitUp ? "has-spit-up" : null)" type="button" disabled="@ControlsLocked" @onclick="() => OpenObservation(feeding.Id, false)">@T["FeedingSpitLabel"]: @ObservationSummary(feeding.SpitUp)</button>
-                                                        <button class="feeding-text-button feeding-edit-button" type="button" disabled="@ControlsLocked" @onclick="() => EditEntry(feeding)"><FeedingIcon Name="edit" /> @T["Edit"]</button>
+                                                        <div class="feeding-record-actions">
+                                                            <button type="button" class="btn btn-soft feeding-record-icon" disabled="@ControlsLocked"
+                                                                    aria-label="@T["Edit"]" title="@T["Edit"]" @onclick="() => EditEntry(feeding)">
+                                                                <FeedingIcon Name="edit" />
+                                                            </button>
+                                                            <button type="button" class="btn feeding-danger feeding-record-icon" disabled="@ControlsLocked"
+                                                                    aria-label="@T["Delete"]" title="@T["Delete"]"
+                                                                    aria-expanded="@(pendingDelete?.Id == feeding.Id && draft is null ? "true" : "false")"
+                                                                    @onclick="() => AskDelete(feeding.Id, feeding.Revision)">
+                                                                <FeedingIcon Name="trash" />
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
+                                            @if (draft is null && pendingDelete?.Id == feeding.Id)
+                                            {
+                                                <FeedingDeleteConfirmation Busy="busy" OnConfirm="() => DeleteConfirmedAsync(feeding.Id)" OnKeep="CancelDelete" />
+                                            }
                                             @if (observationId == feeding.Id && !lastObservation)
                                             {
                                                 <fieldset class="feeding-observation feeding-inline-observation"><legend>@T["FeedingSpitLabel"]</legend><div class="feeding-choices">
@@ -258,9 +288,9 @@
                                                     <button class="btn feeding-danger feeding-icon-button" title="@T["Cancel"]" aria-label="@T["Cancel"]" @onclick="CloseObservation"><FeedingIcon Name="close" /></button>
                                                 </div></fieldset>
                                             }
-                                            @if (draft?.Id == feeding.Id)
+                                            @if (draft is { } rowDraft && rowDraft.Id == feeding.Id)
                                             {
-                                                <FeedingEntryEditor @key="editorKey" Draft="draft" Busy="busy" Error="@DisplayError" OnSave="SaveDraftAsync" OnSaveAndNext="SaveAndNextAsync" OnClose="CloseEditor" ConfirmDelete="@(deleteId == feeding.Id)" OnAskDelete="AskDeleteDraft" OnKeep="CancelDelete" OnDelete="DeleteDraftAsync" />
+                                                <FeedingEntryEditor @key="editorKey" Draft="rowDraft" Busy="busy" Error="@DisplayError" OnSave="SaveDraftAsync" OnSaveAndNext="SaveAndNextAsync" OnClose="CloseEditor" ConfirmDelete="@(pendingDelete?.Id == feeding.Id)" OnAskDelete="AskDeleteDraft" OnKeep="CancelDelete" OnDelete="() => DeleteConfirmedAsync(feeding.Id)" />
                                             }
                                         </li>
                                     }

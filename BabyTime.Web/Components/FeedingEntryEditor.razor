@@ -69,17 +69,15 @@
             <button class="btn feeding-danger" type="button" disabled="@Busy" @onclick="OnClose"><FeedingIcon Name="close" /> @T["Cancel"]</button>
             @if (Draft.Id is not null)
             {
-                <button class="btn feeding-danger feeding-editor-delete" type="button" disabled="@Busy" @onclick="OnAskDelete"><FeedingIcon Name="trash" /> @T["Delete"]</button>
+                <button class="btn feeding-danger feeding-record-icon feeding-editor-delete" type="button" disabled="@Busy"
+                        aria-label="@T["Delete"]" title="@T["Delete"]" aria-expanded="@(ConfirmDelete ? "true" : "false")"
+                        @onclick="OnAskDelete"><FeedingIcon Name="trash" /></button>
             }
         </div>
     </EditForm>
     @if (ConfirmDelete)
     {
-        <div class="feeding-delete-confirm" role="group" aria-label="@T["FeedingDeleteQuestion"]">
-            <p>@T["FeedingDeleteQuestion"]</p>
-            <button type="button" class="btn feeding-danger" disabled="@Busy" @onclick="OnDelete"><FeedingIcon Name="trash" /> @T["Delete"]</button>
-            <button type="button" class="btn btn-soft" disabled="@Busy" @onclick="OnKeep">@T["FeedingKeep"]</button>
-        </div>
+        <FeedingDeleteConfirmation Busy="Busy" OnConfirm="OnDelete" OnKeep="OnKeep" />
     }
 </section>
 

@@ -147,7 +147,7 @@ public sealed class UiText
         ["FeedingEntryOne"] = ("registratie", "entry"),
         ["FeedingEntries"] = ("registraties", "entries"),
         ["FeedingSaveAndNext"] = ("Opslaan en volgende", "Save and add another"),
-        ["FeedingAddObservations"] = ("Observatie toevoegen", "Add observation"),
+        ["FeedingEditLast"] = ("Laatste voeding bewerken", "Edit last feeding"),
         ["FeedingWetDiapers"] = ("Natte luiers", "Wet diapers"),
         ["FeedingStoolDiapers"] = ("Luiers met ontlasting", "Diapers with stool"),
         ["FeedingEmptyEntry"] = ("Kies een borstzijde of vul een observatie in.", "Choose a breast side or record an observation."),
