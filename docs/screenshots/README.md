@@ -2,7 +2,7 @@
 
 Take a tour of BabyTime using a demo family. Every image shows the app running with fictional records.
 
-[Download the illustrated brochure](BabyTime-overview.pdf) · [Install BabyTime](../../README.md#run-the-web-app-locally) · [Contribute](../../CONTRIBUTING.md)
+[Read the step-by-step user guide](../user-guide.md) · [Download the illustrated brochure](BabyTime-overview.pdf) · [Install BabyTime](../../README.md#run-the-web-app-locally) · [Contribute](../../CONTRIBUTING.md)
 
 ## A dashboard for the whole family
 

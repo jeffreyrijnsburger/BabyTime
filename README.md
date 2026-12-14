@@ -1,16 +1,47 @@
 # BabyTime
 
-BabyTime is a self-hosted family dashboard for tracking feeding and growth and preparing for a new baby. The web app supports separate left and right feeding timers, charts for weight, length and temperature, PDF exports, a checklist, a photo album and shared files.
+BabyTime is a self-hosted dashboard for two parents to share feeding logs, growth measurements and everyday planning. Record a feed on your phone, check the history from a laptop, and keep family notes, lists and files on the same server.
 
-The Android app connects to a BabyTime server and supports browser sign-in, trusted devices and an ongoing notification with the next feeding times. [Android setup and build guide](BabyTime.Android/README.md)
-
-## See BabyTime in action
+[User guide](docs/user-guide.md) · [Screenshot gallery](docs/screenshots/README.md) · [Illustrated brochure](docs/screenshots/BabyTime-overview.pdf) · [Run BabyTime](#run-the-web-app-locally)
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" width="960" alt="BabyTime dashboard with a fictional baby profile, account overview and family notes">
+  <img src="docs/screenshots/dashboard.png" width="960" alt="BabyTime dashboard with a demo baby profile, shared memo and checklist summary">
 </p>
 
-Keep a feeding log, follow growth over time and share a checklist with your family. The showcase walks through all the main screens with fictional data. [Screenshot gallery](docs/screenshots/README.md) · [Download the illustrated brochure](docs/screenshots/BabyTime-overview.pdf)
+## Features at a glance
+
+| Feature | What you can do | See it |
+| --- | --- | --- |
+| Feeding | Time the left and right sides in one session, add past feeds manually and record spit-up, diapers and notes. | [Feeding walkthrough](docs/user-guide.md#feeding) |
+| Next feeding | See suggested times from 3 to 5 hours after the last feeding started. Keep those times in an ongoing Android notification. | [Notification walkthrough](docs/user-guide.md#show-the-next-feeding-in-notifications) |
+| Weight, length and temperature | Log each measurement on its own page. Review charts and history with preset or custom date ranges. | [Measurement walkthrough](docs/user-guide.md#weight-length-and-temperature) |
+| Baby profiles and dashboard | Keep separate baby profiles with birth dates, due dates and notes. See age or pregnancy progress, shared memos and upcoming tasks. | [Dashboard and profiles](docs/user-guide.md#dashboard-and-baby-profiles) |
+| Checklist and purchases | Assign tasks and track due dates. Keep a shopping list with prices, quantities and purchase status. | [Planning walkthrough](docs/user-guide.md#checklist-and-purchases) |
+| Photos, files and chat | Keep an album, upload documents for both parents and share quick updates. | [Sharing walkthrough](docs/user-guide.md#photos-files-and-chat) |
+| PDF exports | Download records from a single section or a combined dossier from the Dashboard. | [Export walkthrough](docs/user-guide.md#pdf-exports) |
+| Web and Android | Sign in from a browser or the Android app. Set your own start page and accent color, and manage trusted Android devices. | [Account settings](docs/user-guide.md#android-and-account-settings) |
+
+## What it looks like
+
+### Log a feeding
+
+Choose **Start left** or **Start right**, switch sides if needed and select **Finish** when you are done. The history shows how much time was recorded on each side. Use the period controls and filters to find earlier sessions. [Feeding instructions](docs/user-guide.md#feeding)
+
+![Feeding overview with next feeding times and a chart showing left and right durations](docs/screenshots/feeding.png)
+
+### Follow growth
+
+Choose **Weight**, **Length** or **Temperature**, then select a baby and a date range. Add a measurement beside the chart or export the selected readings to PDF. [Measurement instructions](docs/user-guide.md#weight-length-and-temperature)
+
+![Weight history with date ranges, a chart and the form for adding a measurement](docs/screenshots/weight.png)
+
+### Share plans with the other parent
+
+The checklist supports assignments and due dates. The shopping list tracks quantities and estimated prices. You can keep reference links, files and quick updates alongside the rest of the family's records. [Checklist and purchases](docs/user-guide.md#checklist-and-purchases) · [Photos, files and chat](docs/user-guide.md#photos-files-and-chat)
+
+## Android
+
+The Android app connects to the same BabyTime server. You can approve sign-in in your browser, manage trusted devices in BabyTime and tap the ongoing **Next feeding** notification to return to Feeding. It supports Android 11 and later. [Android setup and build guide](BabyTime.Android/README.md)
 
 ## Run the web app locally
 

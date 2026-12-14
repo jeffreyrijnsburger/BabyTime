@@ -6,7 +6,11 @@ The Android app requires Android 11 or later and an internet connection. It shar
 
 On first sign-in, the app opens the default browser. If you already have a BabyTime session there, confirm the device and choose **Open BabyTime** to return to the app. You can also sign in directly in the app. To review or revoke browser-linked devices, go to **Settings → Device management**.
 
-Enable the ongoing notification from the Feeding page to see suggested times for the next feeding. Tapping the notification opens the Feeding page.
+## Show the next feeding in notifications
+
+Open **Feeding**, select the baby and choose **Feeding notification**. Choose **Turn on** and allow notifications when Android prompts you. The ongoing notification shows times from 3 to 5 hours after the start of that baby's last recorded feeding. Tap the notification to open Feeding. Use **Turn off** in the same settings to remove it.
+
+The guide includes a screenshot of the feeding timer in the mobile web interface and steps for device approval and account settings. [Android walkthrough](../docs/user-guide.md#android-and-account-settings)
 
 ## Build and sign the APK
 
