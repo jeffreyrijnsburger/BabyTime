@@ -1504,14 +1504,14 @@ img.brand-mark {
 }
 
 .pumping-page { display: grid; gap: 1rem; }
+.pumping-page > * { min-width: 0; }
 .pumping-range {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: .6rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 10.5rem)) repeat(2, max-content);
+  align-items: end;
+  gap: .65rem;
   margin: 0 0 1rem;
 }
-.pumping-range label { min-width: 9.5rem; }
 .pumping-totals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1533,12 +1533,30 @@ img.brand-mark {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.pumping-page > * { min-width: 0; }
 .pumping-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .85rem;
-  margin-top: .85rem;
+  gap: 1rem;
+  margin-top: 1rem;
 }
-.pumping-fields > label, .pumping-range > label { display: grid; gap: .3rem; min-width: 0; }
+.pumping-fields > label, .pumping-range > label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .35rem;
+  min-width: 0;
+}
+.pumping-fields input, .pumping-range input {
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+}
+.pumping-fields textarea { resize: vertical; }
 .pumping-fields > .span-2 { grid-column: 1 / -1; }
+.pumping-fields .feeding-editor-actions { margin-top: 0; }
+
+@media (max-width: 560px) {
+  .pumping-fields > .pumping-session-detail { grid-column: 1 / -1; }
+  .pumping-range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pumping-range > button { align-self: stretch; }
+}

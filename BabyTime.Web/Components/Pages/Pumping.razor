@@ -53,24 +53,24 @@
             <EditForm Model="draft" @key="draft" OnValidSubmit="SaveAsync" FormName="pumping-session">
                 <ValidationSummary />
                 <fieldset class="feeding-editor-fields pumping-fields" disabled="@busy">
-                    <label>
-                        @T["PumpingDate"]
+                    <label class="pumping-session-detail">
+                        <span>@T["PumpingDate"]</span>
                         <InputDate Type="InputDateType.DateTimeLocal" ParsingErrorMessage="@T["ValidationDate"]" class="form-control" @bind-Value="draft.PumpedLocal" />
                     </label>
-                    <label>
-                        @T["PumpingDurationMinutes"]
+                    <label class="pumping-session-detail">
+                        <span>@T["PumpingDurationMinutes"]</span>
                         <input class="form-control" type="text" inputmode="decimal" maxlength="6" @bind="draft.DurationMinutes" @bind:event="oninput" />
                     </label>
                     <label>
-                        @T["PumpingLeftMl"]
+                        <span>@T["PumpingLeftMl"]</span>
                         <input class="form-control" type="text" inputmode="decimal" maxlength="6" @bind="draft.LeftMl" @bind:event="oninput" />
                     </label>
                     <label>
-                        @T["PumpingRightMl"]
+                        <span>@T["PumpingRightMl"]</span>
                         <input class="form-control" type="text" inputmode="decimal" maxlength="6" @bind="draft.RightMl" @bind:event="oninput" />
                     </label>
                     <label class="span-2">
-                        @T["PumpingNotes"]
+                        <span>@T["PumpingNotes"]</span>
                         <textarea class="form-control" rows="3" maxlength="@PumpingLog.MaxNotesLength" @bind="draft.Notes" @bind:event="oninput"></textarea>
                     </label>
                     <div class="feeding-editor-actions span-2">
@@ -88,11 +88,11 @@
             <h2 id="pumping-history">@T["PumpingHistory"]</h2>
             <fieldset class="pumping-range" aria-label="@T["MeasurementPeriod"]" disabled="@busy">
                 <label>
-                    @T["MeasurementFrom"]
+                    <span>@T["MeasurementFrom"]</span>
                     <InputDate class="form-control" ParsingErrorMessage="@T["ValidationDate"]" @bind-Value="from" />
                 </label>
                 <label>
-                    @T["MeasurementTo"]
+                    <span>@T["MeasurementTo"]</span>
                     <InputDate class="form-control" ParsingErrorMessage="@T["ValidationDate"]" @bind-Value="to" />
                 </label>
                 <button type="button" class="btn btn-soft" @onclick="() => SetRangeAsync(new(from, to))">@T["MeasurementApply"]</button>
