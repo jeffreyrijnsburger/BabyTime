@@ -1,18 +1,59 @@
 using System.Globalization;
+using System.Text.Json;
 
 namespace BabyTime.Services;
 
 public sealed class UiText
 {
-    public string Culture => CultureInfo.CurrentUICulture.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase)
-        ? "en-US"
-        : "nl-NL";
+    public const string DefaultCulture = "nl-NL";
 
-    public bool IsEnglish => Culture == "en-US";
+    public static IReadOnlyList<(string Culture, string Name)> Languages { get; } = Array.AsReadOnly(
+        new (string, string)[]
+        {
+            (DefaultCulture, "Nederlands"),
+            ("en-US", "English"),
+            ("es-ES", "Español"),
+            ("fr-FR", "Français"),
+            ("de-DE", "Deutsch"),
+            ("pt-BR", "Português"),
+            ("zh-CN", "简体中文")
+        });
 
-    public string this[string key] => Texts.TryGetValue(key, out var values)
-        ? IsEnglish ? values.En : values.Nl
-        : key;
+    private static readonly Lazy<Dictionary<string, Dictionary<string, string>>> Translations = new(LoadTranslations);
+
+    public string Culture => SupportedCulture(CultureInfo.CurrentUICulture.Name);
+
+    internal static string SupportedCulture(string? requested) =>
+        Languages.FirstOrDefault(language => string.Equals(language.Culture, requested, StringComparison.OrdinalIgnoreCase)).Culture ?? DefaultCulture;
+
+    public string ActiveLanguage => Languages.FirstOrDefault(language => language.Culture == Culture).Name ?? Languages[0].Name;
+
+    public string this[string key] => Get(key, Culture);
+
+    internal static string Get(string key, string culture)
+    {
+        if (culture != DefaultCulture && culture != "en-US" &&
+            Translations.Value.TryGetValue(culture, out var language) && language.TryGetValue(key, out var translated))
+            return translated;
+
+        return Texts.TryGetValue(key, out var values) ? culture == DefaultCulture ? values.Nl : values.En : key;
+    }
+
+    public static string LanguageUrl(string culture, string path) =>
+        $"{AppRoutes.Language}?culture={Uri.EscapeDataString(culture)}&returnUrl={Uri.EscapeDataString(path)}";
+
+    private static Dictionary<string, Dictionary<string, string>> LoadTranslations()
+    {
+        var translations = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (culture, _) in Languages.Skip(2))
+        {
+            using var stream = typeof(UiText).Assembly.GetManifestResourceStream($"BabyTime.Translations.{culture}.json")
+                ?? throw new InvalidOperationException($"Missing translation for {culture}.");
+            translations.Add(culture, JsonSerializer.Deserialize<Dictionary<string, string>>(stream)
+                ?? throw new InvalidOperationException($"Invalid translation for {culture}."));
+        }
+        return translations;
+    }
 
     public string FormatBabyAge(DateOnly birth, DateOnly today)
     {
@@ -35,6 +76,30 @@ public sealed class UiText
 
     private static readonly Dictionary<string, (string Nl, string En)> Texts = new()
     {
+        ["ValidationRequired"] = ("Vul dit veld in.", "Fill in this field."),
+        ["ValidationEmail"] = ("Vul een geldig e-mailadres in.", "Enter a valid email address."),
+        ["ValidationLength"] = ("Vul maximaal {1} tekens in.", "Enter up to {1} characters."),
+        ["ValidationRange"] = ("Vul een waarde tussen {1} en {2} in.", "Enter a value between {1} and {2}."),
+        ["ValidationDate"] = ("Vul een geldige datum in.", "Enter a valid date."),
+        ["ValidationNumber"] = ("Vul een geldig getal in.", "Enter a valid number."),
+        ["SeedMidwife"] = ("Verloskundige of gynaecoloog kiezen", "Choose a midwife or obstetrician"),
+        ["SeedUltrasound"] = ("Eerste echo plannen", "Schedule the first ultrasound"),
+        ["SeedDatingScan"] = ("Termijnecho en bloedonderzoek afronden", "Complete the dating scan and blood tests"),
+        ["SeedPostnatalCare"] = ("Kraamzorg regelen", "Arrange postnatal care"),
+        ["SeedEmployer"] = ("Zwangerschap melden bij werkgever", "Notify your employer of the pregnancy"),
+        ["SeedChildcare"] = ("Kinderopvang orienteren en inschrijven", "Explore childcare options and register"),
+        ["SeedStroller"] = ("Kinderwagen vergelijken", "Compare strollers"),
+        ["SeedCarSeat"] = ("Autostoel uitzoeken", "Choose a car seat"),
+        ["SeedFurniture"] = ("Commode en ledikant regelen", "Get a changing table and a crib"),
+        ["SeedNursery"] = ("Babykamer verven en ventileren", "Paint and ventilate the nursery"),
+        ["SeedBirthPlan"] = ("Geboorteplan bespreken", "Discuss the birth plan"),
+        ["SeedHospitalBag"] = ("Vluchttas klaarzetten", "Pack the hospital bag"),
+        ["SeedAnnouncement"] = ("Geboortekaartje voorbereiden", "Prepare a birth announcement"),
+        ["SeedHealthInsurance"] = ("Zorgverzekering baby controleren", "Check the baby’s health insurance"),
+        ["SeedBirthRegistration"] = ("Aangifte geboorte voorbereiden", "Prepare the birth registration"),
+        ["SeedContacts"] = ("Noodnummers en oppascontacten verzamelen", "Collect emergency and childcare contacts"),
+        ["Language"] = ("Taal", "Language"),
+        ["DefaultBabyName"] = ("Kleintje", "Little one"),
         ["AppName"] = ("BabyTime", "BabyTime"),
         ["Menu"] = ("Menu", "Menu"),
         ["Version"] = ("Versie", "Version"),
@@ -187,6 +252,9 @@ public sealed class UiText
         ["FeedingLeftMinutes"] = ("Links · minuten", "Left · minutes"),
         ["FeedingRightMinutes"] = ("Rechts · minuten", "Right · minutes"),
         ["FeedingLastSide"] = ("Met welke kant geëindigd?", "Which side was last?"),
+        ["FeedingAfter"] = ("Na de voeding", "After the feeding"),
+        ["FeedingUrineQuestion"] = ("Natte luier na deze voeding?", "Wet diaper after this feeding?"),
+        ["FeedingStoolQuestion"] = ("Ontlasting na deze voeding?", "Stool after this feeding?"),
         ["FeedingSpitQuestion"] = ("Gespuugd na deze voeding?", "Spit up after this feeding?"),
         ["FeedingSpitNotRecorded"] = ("Nog niet ingevuld", "Not recorded"),
         ["FeedingSpitNone"] = ("Nee", "No"),
@@ -212,7 +280,7 @@ public sealed class UiText
         ["FeedingInvalidDuration"] = ("De ingevulde drinktijd is samen maximaal 24 uur.", "Any recorded drinking time must total at most 24 hours."),
         ["FeedingFuture"] = ("De starttijd en drinktijd mogen niet in de toekomst eindigen.", "The start time and drinking duration must not end in the future."),
         ["FeedingTimerStarted"] = ("Voeding gestart.", "Feeding started."),
-        ["FeedingSaved"] = ("Voeding opgeslagen. Je kunt nu invullen of er gespuugd is.", "Feeding saved. You can now record whether there was any spit-up."),
+        ["FeedingSaved"] = ("Voeding opgeslagen. Je kunt nu spugen, urine en ontlasting registreren.", "Feeding saved. You can now record spit-up, urine and stool."),
         ["FeedingJustNow"] = ("zojuist", "just now"),
         ["FeedingMinutesAgo"] = ("{0} min geleden", "{0} min ago"),
         ["FeedingHoursAgo"] = ("{0} uur geleden", "{0} hours ago"),

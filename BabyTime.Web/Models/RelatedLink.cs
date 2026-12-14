@@ -1,3 +1,4 @@
+using BabyTime.Services;
 using System.ComponentModel.DataAnnotations;
 
 namespace BabyTime.Models;
@@ -10,10 +11,10 @@ public sealed class RelatedLink
 
     public int OwnerId { get; set; }
 
-    [Required, MaxLength(160)]
+    [Required(ErrorMessageResourceType = typeof(UiValidation), ErrorMessageResourceName = nameof(UiValidation.Required)), MaxLength(160, ErrorMessageResourceType = typeof(UiValidation), ErrorMessageResourceName = nameof(UiValidation.Length))]
     public string Title { get; set; } = string.Empty;
 
-    [Required, MaxLength(1000)]
+    [Required(ErrorMessageResourceType = typeof(UiValidation), ErrorMessageResourceName = nameof(UiValidation.Required)), MaxLength(1000, ErrorMessageResourceType = typeof(UiValidation), ErrorMessageResourceName = nameof(UiValidation.Length))]
     public string Url { get; set; } = string.Empty;
 
     public int SortOrder { get; set; }

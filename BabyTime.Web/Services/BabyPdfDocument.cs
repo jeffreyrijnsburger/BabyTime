@@ -12,8 +12,7 @@ internal sealed class BabyPdfDocument : IDisposable
 
     private readonly MemoryStream stream = new();
     private readonly SKDocument document;
-    private readonly SKTypeface regularFace = LoadFont(false);
-    private readonly SKTypeface boldFace = LoadFont(true);
+    private readonly SKTypeface regularFace, boldFace;
     private readonly SKFont small, body, bold, heading, title;
     private readonly SKPaint paint = new() { IsAntialias = true };
     private readonly string documentTitle;
@@ -28,11 +27,17 @@ internal sealed class BabyPdfDocument : IDisposable
         this.documentTitle = documentTitle;
         this.generated = generated;
         this.cancellation = cancellation;
+        var chinese = CultureInfo.CurrentUICulture.Name == "zh-CN";
+        regularFace = chinese
+            ? SKTypeface.FromFile(Path.Combine(AppContext.BaseDirectory, "PdfFonts", "NotoSansCJKsc-Regular.otf"))
+              ?? LoadFont(false)
+            : LoadFont(false);
+        boldFace = chinese ? regularFace : LoadFont(true);
         small = new(regularFace, 9);
         body = new(regularFace, 11);
-        bold = new(boldFace, 11);
-        heading = new(boldFace, 17);
-        title = new(boldFace, 25);
+        bold = new(boldFace, 11) { Embolden = chinese };
+        heading = new(boldFace, 17) { Embolden = chinese };
+        title = new(boldFace, 25) { Embolden = chinese };
         document = SKDocument.CreatePdf(stream, new SKDocumentPdfMetadata { Title = documentTitle, Creator = "BabyTime" });
         AddPage();
         Text(documentTitle, Margin, y, title, Ink);
@@ -249,7 +254,7 @@ internal sealed class BabyPdfDocument : IDisposable
         heading.Dispose();
         title.Dispose();
         regularFace.Dispose();
-        boldFace.Dispose();
+        if (!ReferenceEquals(boldFace, regularFace)) boldFace.Dispose();
         paint.Dispose();
     }
 }

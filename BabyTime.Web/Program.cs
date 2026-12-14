@@ -123,13 +123,13 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-var supportedCultures = new[] { "nl-NL", "en-US" }
-    .Select(culture => new CultureInfo(culture))
+var supportedCultures = UiText.Languages
+    .Select(language => CultureInfo.GetCultureInfo(language.Culture))
     .ToArray();
 
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
-    DefaultRequestCulture = new RequestCulture("nl-NL"),
+    DefaultRequestCulture = new RequestCulture(UiText.DefaultCulture),
     SupportedCultures = supportedCultures,
     SupportedUICultures = supportedCultures
 });
@@ -183,7 +183,7 @@ IResult SwitchLanguage(
 {
     if (!supportedCultures.Any(supported => supported.Name == culture))
     {
-        culture = "nl-NL";
+        culture = UiText.DefaultCulture;
     }
 
     httpContext.Response.Cookies.Append(

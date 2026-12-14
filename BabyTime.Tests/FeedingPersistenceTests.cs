@@ -140,7 +140,7 @@ public sealed class FeedingPersistenceTests(FeedingDatabase database) : IClassFi
     }
 
     [PostgresFact]
-    public async Task SpitUpCanBeAddedLater_AndAnOldEditorCannotEraseIt()
+    public async Task ObservationsCanBeAddedIndependently_AndAStaleEditCannotEraseThem()
     {
         await database.ResetAsync();
         var service = new FeedingService(database, new FeedingTestClock(Start.AddHours(2)));
@@ -152,8 +152,16 @@ public sealed class FeedingPersistenceTests(FeedingDatabase database) : IClassFi
         draft.Revision = feeding.Revision;
         await Assert.ThrowsAsync<FeedingConflictException>(() => service.SaveCompletedAsync(database.BabyId, draft, database.UserId));
         var saved = (await service.LoadAsync(database.BabyId, new(2026, 11, 27))).Last!;
-        Assert.Equal(SpitUp.Small, saved.SpitUp);
-        Assert.Equal("A note", saved.Notes);
+        await service.ObserveAsync(saved.Id, saved.Revision, urine: DiaperObservation.Yes);
+        await Assert.ThrowsAsync<FeedingConflictException>(() =>
+            service.ObserveAsync(saved.Id, saved.Revision, stool: DiaperObservation.No));
+        var withUrine = (await service.LoadAsync(database.BabyId, new(2026, 11, 27))).Last!;
+        await service.ObserveAsync(withUrine.Id, withUrine.Revision, stool: DiaperObservation.No);
+        var withObservations = (await service.LoadAsync(database.BabyId, new(2026, 11, 27))).Last!;
+        Assert.Equal(SpitUp.Small, withObservations.SpitUp);
+        Assert.Equal(DiaperObservation.Yes, withObservations.Urine);
+        Assert.Equal(DiaperObservation.No, withObservations.Stool);
+        Assert.Equal("A note", withObservations.Notes);
     }
 
     [PostgresFact]

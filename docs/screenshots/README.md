@@ -18,6 +18,8 @@ Record left and right sides in one session, see the suggested times for the next
 
 ![Feeding page with left and right timers, next feeding times and feeding history](feeding.png)
 
+![Quick questions about spit-up, a wet diaper and stool after feeding](feeding-observations.png)
+
 <p align="center">
   <img src="feeding-mobile.png" width="360" alt="Active BabyTime feeding timer in the mobile browser">
 </p>

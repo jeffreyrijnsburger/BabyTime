@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">BabyTime</string>
+    <string name="offline">BabyTime est temporairement indisponible.</string>
+    <string name="retry">Réessayer</string>
+    <string name="download_started">Téléchargement démarré. Le fichier sera disponible dans Téléchargements.</string>
+    <string name="download_failed">Le téléchargement n’a pas pu démarrer.</string>
+    <string name="no_app_for_link">Aucune application ne peut ouvrir ce lien.</string>
+    <string name="no_file_picker">Aucune application ne permet de choisir un fichier.</string>
+    <string name="browser_sign_in_failed">La connexion dans le navigateur a échoué. Réessayez ou connectez-vous dans l’application.</string>
+    <string name="browser_sign_in_expired">La connexion dans le navigateur a expiré. Recommencez depuis BabyTime.</string>
+    <string name="feeding_notification_title">Prochaine tétée</string>
+    <string name="feeding_notification_channel">BabyTime · Tétées</string>
+    <string name="feeding_notification_settings">Notification de tétée persistante</string>
+    <string name="feeding_notification_enable">Activer</string>
+    <string name="feeding_notification_disable">Désactiver</string>
+    <string name="feeding_notification_permissions">Autoriser les notifications</string>
+    <string name="feeding_notification_blocked">Autorisez les notifications de BabyTime dans Android.</string>
+    <string name="feeding_notification_empty">Aucune tétée enregistrée</string>
+    <string name="feeding_notification_open">Touchez pour ouvrir Tétées</string>
+    <string name="feeding_notification_interval">+%1$s h · %2$s</string>
+</resources>

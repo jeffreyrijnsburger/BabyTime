@@ -15,6 +15,10 @@ Open an issue with the app version and platform, what happened and what you expe
 
 Use a separate PostgreSQL test instance for integration tests. See [running the tests](README.md#run-the-tests).
 
+## Translate BabyTime
+
+Web app strings are in `BabyTime.Web/Services/UiText.cs` and `BabyTime.Web/Translations/`. Android strings are in `BabyTime.Android/src/main/res/values*/strings.xml`. Keep format placeholders such as `{0}` and `%1$s` in your translation. Check the actual screen, especially for clipped labels, dates, and decimal values. Translated guides live under `docs/`.
+
 ## AI assistance
 
 You are welcome to use AI tools for code, tests, translations and documentation. Review the result, check the relevant licenses, and verify that the change works. Keep credentials, private family records and identifying screenshots out of prompts and pull requests.

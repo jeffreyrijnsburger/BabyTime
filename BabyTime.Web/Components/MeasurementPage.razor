@@ -85,8 +85,8 @@
                 <details class="measurement-custom-range">
                     <summary>@T["MeasurementCustom"]</summary>
                     <fieldset class="measurement-custom" disabled="@busy">
-                        <label>@T["MeasurementFrom"]<InputDate class="form-control" @bind-Value="from" /></label>
-                        <label>@T["MeasurementTo"]<InputDate class="form-control" @bind-Value="to" /></label>
+                        <label>@T["MeasurementFrom"]<InputDate ParsingErrorMessage="@T["ValidationDate"]" class="form-control" @bind-Value="from" /></label>
+                        <label>@T["MeasurementTo"]<InputDate ParsingErrorMessage="@T["ValidationDate"]" class="form-control" @bind-Value="to" /></label>
                         <button type="button" class="btn btn-soft" @onclick="() => ApplyRangeAsync(new(from, to))">@T["MeasurementApply"]</button>
                     </fieldset>
                 </details>
@@ -98,7 +98,7 @@
                     <ValidationSummary />
                     <fieldset class="feeding-editor-fields weight-form" disabled="@busy">
                         <label>@T["FeedingDateTime"]
-                            <InputDate Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="draft.MeasuredLocal" />
+                            <InputDate ParsingErrorMessage="@T["ValidationDate"]" Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="draft.MeasuredLocal" />
                         </label>
                         <label>@T[Type.Label + "Value"]
                             <InputText class="form-control" @bind-Value="draft.Value" placeholder="@Type.Example" inputmode="@(Kind == MeasurementKind.Weight ? "numeric" : "decimal")" maxlength="8" required />

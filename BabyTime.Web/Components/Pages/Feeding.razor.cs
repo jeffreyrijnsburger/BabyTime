@@ -26,7 +26,7 @@ public partial class Feeding
     private Guid editorKey;
     private (Guid Id, int Revision)? pendingDelete;
     private Guid? observationId;
-    private Guid? dismissedSpitId;
+    private Guid? dismissedObservationId;
     private bool lastObservation;
     private int visibleEntries = 20;
     private bool busy;
@@ -158,7 +158,7 @@ public partial class Feeding
             action == FeedingAction.Finish ? "FeedingSaved" : "Updated", () =>
             {
                 if (action != FeedingAction.Finish) return;
-                dismissedSpitId = null;
+                dismissedObservationId = null;
                 if (draft is null)
                 {
                     anchorDate = FeedingTime.Today(active.StartedAt);
@@ -169,8 +169,19 @@ public partial class Feeding
             });
     }
 
+    private static bool HasMissingObservations(FeedingSession feeding) =>
+        feeding.SpitUp == SpitUp.NotRecorded ||
+        feeding.Urine == DiaperObservation.NotRecorded ||
+        feeding.Stool == DiaperObservation.NotRecorded;
+
+    private string DiaperSummary(DiaperObservation value) => T["FeedingDiaper" + value];
+
     private Task ObserveAsync(FeedingSession feeding, SpitUp observation) =>
         RunAsync(() => Feedings.ObserveAsync(feeding.Id, feeding.Revision, observation), "Saved", CloseObservation);
+
+    private Task ObserveLastAsync(FeedingSession feeding, SpitUp? spitUp = null,
+        DiaperObservation? urine = null, DiaperObservation? stool = null) =>
+        RunAsync(() => Feedings.ObserveAsync(feeding.Id, feeding.Revision, spitUp, urine, stool), "Saved");
 
     private void OpenObservation(Guid id, bool isLast)
     {
@@ -180,7 +191,7 @@ public partial class Feeding
         lastObservation = isLast;
     }
     private void CloseObservation() => observationId = null;
-    private void DismissObservation(Guid id) { dismissedSpitId = id; CloseObservation(); }
+    private void DismissObservation(Guid id) { dismissedObservationId = id; CloseObservation(); }
 
     private void NewEntry()
     {
@@ -264,7 +275,7 @@ public partial class Feeding
         babyId = id;
         pendingDelete = null;
         observationId = null;
-        dismissedSpitId = null;
+        dismissedObservationId = null;
         await RefreshAsync();
         if (loadError is not null) babyId = previous;
         else UpdateUrl();

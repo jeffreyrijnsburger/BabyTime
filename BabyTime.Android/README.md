@@ -12,6 +12,10 @@ Open **Feeding**, select the baby and choose **Feeding notification**. Choose **
 
 The guide includes a screenshot of the feeding timer in the mobile web interface and steps for device approval and account settings. [Android walkthrough](../docs/user-guide.md#android-and-account-settings)
 
+## Change the language
+
+On Android 13 and later, open the system language settings for BabyTime to choose the language used by native notifications and prompts. Use the language menu inside BabyTime to change the dashboard language. The app supports Dutch, English, Spanish, French, German, Brazilian Portuguese and Simplified Chinese.
+
 ## Build and sign the APK
 
 The build needs Bash, JDK 17, Android SDK Platform 36, D8/R8 and the Android build tools. Make `aapt2`, `zipalign`, `apksigner` and `zip` available on your path. Set `JAVA_HOME` to your JDK directory, `ANDROID_JAR` to the Platform 36 `android.jar` file and `R8_JAR` to the D8/R8 JAR file. The build script also accepts explicit tool paths in `AAPT2` and `ZIPALIGN`.

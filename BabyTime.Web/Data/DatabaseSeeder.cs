@@ -1,3 +1,4 @@
+using BabyTime.Services;
 using BabyTime.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -48,12 +49,13 @@ public static class DatabaseSeeder
             }
         }
 
+        var seedCulture = UiText.SupportedCulture(configuration["SeedCulture"]);
         if (!await context.BabyProfiles.AnyAsync())
         {
             var startDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-7 * 12);
             context.BabyProfiles.Add(new BabyProfile
             {
-                Nickname = configuration["BabyProfile:Nickname"] ?? "Kleintje",
+                Nickname = configuration["BabyProfile:Nickname"] ?? UiText.Get("DefaultBabyName", seedCulture),
                 PregnancyStartDate = configuration.GetValue<DateOnly?>("BabyProfile:PregnancyStartDate") ?? startDate,
                 DueDate = configuration.GetValue<DateOnly?>("BabyProfile:DueDate") ?? startDate.AddDays(280),
                 Notes = configuration["BabyProfile:Notes"]
@@ -64,7 +66,7 @@ public static class DatabaseSeeder
         {
             var firstParent = await users.FindByEmailAsync(parents[0].Email)
                 ?? throw new InvalidOperationException("First parent account was not created.");
-            context.ChecklistItems.AddRange(CreateChecklistSeed(firstParent.Id));
+            context.ChecklistItems.AddRange(CreateChecklistSeed(firstParent.Id, seedCulture));
         }
 
         await context.SaveChangesAsync();
@@ -78,7 +80,7 @@ public static class DatabaseSeeder
         }
     }
 
-    private static IEnumerable<ChecklistItem> CreateChecklistSeed(string createdByUserId)
+    private static IEnumerable<ChecklistItem> CreateChecklistSeed(string createdByUserId, string culture)
     {
         var order = 10;
         ChecklistItem Item(string title, ChecklistCategory category, int week, ChecklistPriority priority = ChecklistPriority.Normal, string? description = null)
@@ -98,22 +100,22 @@ public static class DatabaseSeeder
 
         return
         [
-            Item("Verloskundige of gynaecoloog kiezen", ChecklistCategory.Medisch, 6, ChecklistPriority.High),
-            Item("Eerste echo plannen", ChecklistCategory.Medisch, 8, ChecklistPriority.High),
-            Item("Termijnecho en bloedonderzoek afronden", ChecklistCategory.Medisch, 11, ChecklistPriority.High),
-            Item("Kraamzorg regelen", ChecklistCategory.Administratie, 12, ChecklistPriority.High),
-            Item("Zwangerschap melden bij werkgever", ChecklistCategory.Administratie, 14),
-            Item("Kinderopvang orienteren en inschrijven", ChecklistCategory.Administratie, 16, ChecklistPriority.High),
-            Item("Kinderwagen vergelijken", ChecklistCategory.Spullen, 18),
-            Item("Autostoel uitzoeken", ChecklistCategory.Spullen, 20, ChecklistPriority.High),
-            Item("Commode en ledikant regelen", ChecklistCategory.Babykamer, 22),
-            Item("Babykamer verven en ventileren", ChecklistCategory.Babykamer, 24),
-            Item("Geboorteplan bespreken", ChecklistCategory.Geboorte, 30),
-            Item("Vluchttas klaarzetten", ChecklistCategory.Geboorte, 34, ChecklistPriority.High),
-            Item("Geboortekaartje voorbereiden", ChecklistCategory.Algemeen, 32),
-            Item("Zorgverzekering baby controleren", ChecklistCategory.NaGeboorte, 36),
-            Item("Aangifte geboorte voorbereiden", ChecklistCategory.NaGeboorte, 37, ChecklistPriority.High),
-            Item("Noodnummers en oppascontacten verzamelen", ChecklistCategory.Algemeen, 28)
+            Item(UiText.Get("SeedMidwife", culture), ChecklistCategory.Medisch, 6, ChecklistPriority.High),
+            Item(UiText.Get("SeedUltrasound", culture), ChecklistCategory.Medisch, 8, ChecklistPriority.High),
+            Item(UiText.Get("SeedDatingScan", culture), ChecklistCategory.Medisch, 11, ChecklistPriority.High),
+            Item(UiText.Get("SeedPostnatalCare", culture), ChecklistCategory.Administratie, 12, ChecklistPriority.High),
+            Item(UiText.Get("SeedEmployer", culture), ChecklistCategory.Administratie, 14),
+            Item(UiText.Get("SeedChildcare", culture), ChecklistCategory.Administratie, 16, ChecklistPriority.High),
+            Item(UiText.Get("SeedStroller", culture), ChecklistCategory.Spullen, 18),
+            Item(UiText.Get("SeedCarSeat", culture), ChecklistCategory.Spullen, 20, ChecklistPriority.High),
+            Item(UiText.Get("SeedFurniture", culture), ChecklistCategory.Babykamer, 22),
+            Item(UiText.Get("SeedNursery", culture), ChecklistCategory.Babykamer, 24),
+            Item(UiText.Get("SeedBirthPlan", culture), ChecklistCategory.Geboorte, 30),
+            Item(UiText.Get("SeedHospitalBag", culture), ChecklistCategory.Geboorte, 34, ChecklistPriority.High),
+            Item(UiText.Get("SeedAnnouncement", culture), ChecklistCategory.Algemeen, 32),
+            Item(UiText.Get("SeedHealthInsurance", culture), ChecklistCategory.NaGeboorte, 36),
+            Item(UiText.Get("SeedBirthRegistration", culture), ChecklistCategory.NaGeboorte, 37, ChecklistPriority.High),
+            Item(UiText.Get("SeedContacts", culture), ChecklistCategory.Algemeen, 28)
         ];
     }
 }

@@ -4,6 +4,8 @@ BabyTime is a self-hosted dashboard for two parents to share feeding logs, growt
 
 [User guide](docs/user-guide.md) · [Screenshot gallery](docs/screenshots/README.md) · [Illustrated brochure](docs/screenshots/BabyTime-overview.pdf) · [Run BabyTime](#run-the-web-app-locally)
 
+[Español](docs/es/README.md) · [Français](docs/fr/README.md) · [Deutsch](docs/de/README.md) · [Português](docs/pt-BR/README.md) · [简体中文](docs/zh-CN/README.md)
+
 <p align="center">
   <img src="docs/screenshots/dashboard.png" width="960" alt="BabyTime dashboard with a demo baby profile, shared memo and checklist summary">
 </p>
@@ -66,7 +68,7 @@ Install the .NET 10 SDK and PostgreSQL. Create an empty database and a role that
    dotnet run --project BabyTime.Web --launch-profile http
    ```
 
-Open [the local sign-in page](http://localhost:5044/inloggen) and choose **EN** to use the English interface. On first startup, BabyTime applies the database migrations, creates the two parent accounts and adds a sample baby profile and checklist.
+Open [the local sign-in page](http://localhost:5044/inloggen) and choose your language from the language menu. BabyTime supports Dutch, English, Spanish, French, German, Brazilian Portuguese and Simplified Chinese. On first startup, BabyTime applies the database migrations, creates both parent accounts and adds a sample baby profile and checklist. Set `SeedCulture` to a supported language tag before the first startup to create the sample entries in that language.
 
 For a fresh database, also apply the included SQL migration for Purchases, Photos and related links after the first startup. Use the same database role you configured for the web app. The command below uses the example local database names.
 
@@ -93,4 +95,4 @@ Report a bug, suggest a feature or open a pull request. AI-assisted contribution
 
 ## License
 
-BabyTime's source code is available under the [MIT License](LICENSE). Bundled libraries retain their own licenses, which are included in [BabyTime.Web/wwwroot/lib](BabyTime.Web/wwwroot/lib).
+BabyTime's source code is available under the [MIT License](LICENSE). Bundled libraries retain their own licenses, see [the bundled library licenses](BabyTime.Web/wwwroot/lib) and [the Noto Sans CJK font license](BabyTime.Web/PdfFonts/OFL-NotoSansCJK.txt).

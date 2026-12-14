@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">BabyTime</string>
+    <string name="offline">BabyTime ist vorübergehend nicht verfügbar.</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="download_started">Download gestartet. Die Datei erscheint unter Downloads.</string>
+    <string name="download_failed">Download konnte nicht gestartet werden.</string>
+    <string name="no_app_for_link">Keine App zum Öffnen dieses Links gefunden.</string>
+    <string name="no_file_picker">Keine App zur Dateiauswahl gefunden.</string>
+    <string name="browser_sign_in_failed">Browseranmeldung fehlgeschlagen. Versuche es erneut oder melde dich direkt in der App an.</string>
+    <string name="browser_sign_in_expired">Die Browseranmeldung ist abgelaufen. Starte sie erneut in BabyTime.</string>
+    <string name="feeding_notification_title">Nächste Stillmahlzeit</string>
+    <string name="feeding_notification_channel">BabyTime · Stillen</string>
+    <string name="feeding_notification_settings">Dauerhafte Stillbenachrichtigung</string>
+    <string name="feeding_notification_enable">Einschalten</string>
+    <string name="feeding_notification_disable">Ausschalten</string>
+    <string name="feeding_notification_permissions">Benachrichtigungen zulassen</string>
+    <string name="feeding_notification_blocked">Erlaube Benachrichtigungen für BabyTime in Android.</string>
+    <string name="feeding_notification_empty">Noch keine Stillmahlzeit erfasst</string>
+    <string name="feeding_notification_open">Tippen, um Stillen zu öffnen</string>
+    <string name="feeding_notification_interval">+%1$s Std. · %2$s</string>
+</resources>

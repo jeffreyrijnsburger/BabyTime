@@ -34,15 +34,15 @@
                 </label>
                 <label>
                     @T["BabyBirthDate"]
-                    <InputDate class="form-control" @bind-Value="editing.BirthDate" max="@Today.ToString("yyyy-MM-dd")" />
+                    <InputDate ParsingErrorMessage="@T["ValidationDate"]" class="form-control" @bind-Value="editing.BirthDate" max="@Today.ToString("yyyy-MM-dd")" />
                 </label>
                 <label>
                     @T["PregnancyStartDate"]
-                    <InputDate class="form-control" @bind-Value="editing.PregnancyStartDate" />
+                    <InputDate ParsingErrorMessage="@T["ValidationDate"]" class="form-control" @bind-Value="editing.PregnancyStartDate" />
                 </label>
                 <label>
                     @T["BabyDueDate"]
-                    <InputDate class="form-control" @bind-Value="editing.DueDate" />
+                    <InputDate ParsingErrorMessage="@T["ValidationDate"]" class="form-control" @bind-Value="editing.DueDate" />
                 </label>
                 <label class="span-2">
                     @T["Notes"]
@@ -130,7 +130,7 @@
 
     private void NewBaby()
     {
-        editing = new BabyProfile { Nickname = T.IsEnglish ? "Little one" : "Kleintje" };
+        editing = new BabyProfile { Nickname = T["DefaultBabyName"] };
         message = null;
     }
 

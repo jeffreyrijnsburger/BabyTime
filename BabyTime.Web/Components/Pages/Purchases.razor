@@ -53,15 +53,15 @@
                 </label>
                 <label>
                     @T["Price"]
-                    <InputNumber class="form-control" @bind-Value="editing.EstimatedPrice" />
+                    <InputNumber ParsingErrorMessage="@T["ValidationNumber"]" class="form-control" @bind-Value="editing.EstimatedPrice" />
                 </label>
                 <label>
                     @T["Quantity"]
-                    <InputNumber class="form-control" @bind-Value="editing.Quantity" />
+                    <InputNumber ParsingErrorMessage="@T["ValidationNumber"]" class="form-control" @bind-Value="editing.Quantity" />
                 </label>
                 <label>
                     @T["SortOrder"]
-                    <InputNumber class="form-control" @bind-Value="editing.SortOrder" />
+                    <InputNumber ParsingErrorMessage="@T["ValidationNumber"]" class="form-control" @bind-Value="editing.SortOrder" />
                 </label>
                 <label class="check-row">
                     <InputCheckbox @bind-Value="editing.IsPurchased" />
@@ -340,18 +340,9 @@
         return Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ? uri.ToString() : null;
     }
 
-    private string Label(PurchaseCategory category) => category switch
-    {
-        PurchaseCategory.Verzorging => T.IsEnglish ? "Care" : "Verzorging",
-        PurchaseCategory.Kleding => T.IsEnglish ? "Clothing" : "Kleding",
-        PurchaseCategory.Slaapkamer => T.IsEnglish ? "Nursery" : "Slaapkamer",
-        PurchaseCategory.Onderweg => T.IsEnglish ? "On the go" : "Onderweg",
-        PurchaseCategory.Voeding => T.IsEnglish ? "Feeding" : "Voeding",
-        PurchaseCategory.Veiligheid => T.IsEnglish ? "Safety" : "Veiligheid",
-        _ => T.IsEnglish ? "General" : "Algemeen"
-    };
+    private string Label(PurchaseCategory category) => T["ExportCategory" + category];
 
-    private string Money(decimal value) => value.ToString("C", System.Globalization.CultureInfo.GetCultureInfo(T.Culture));
+    private string Money(decimal value) => $"€ {value:N2}";
 
     private sealed record AlertMessage(string Text, string CssClass)
     {
