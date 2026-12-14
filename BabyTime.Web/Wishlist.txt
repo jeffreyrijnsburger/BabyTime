@@ -1,6 +1,6 @@
-- Klaar: tabje toegevoegd voor Aankopen, inclusief onderhouden
-- Klaar: prijzen en totalen toegevoegd aan Aankopen
-- Klaar: baby bewerken slaat weer op
-- Klaar: snel toewijzen op Dashboard stabieler gemaakt
-- Klaar: foto's zijn een los fotoalbum en uploads worden geoptimaliseerd opgeslagen
-- Klaar: links en delen toegevoegd aan taken, foto's en aankopen
+- Added a Purchases tab where entries can be managed.
+- Added prices and totals to Purchases.
+- Fixed saving changes to baby profiles.
+- Improved the reliability of quick assignment on the dashboard.
+- Moved photos into a separate album and optimized stored uploads.
+- Added links and sharing for tasks, photos and purchases.

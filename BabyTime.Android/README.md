@@ -1,9 +1,39 @@
-# BabyTime voor Android
+# BabyTime for Android
 
-De app opent het eigen BabyTime-dashboard op baby.infamust.com. De website en de app delen dezelfde gegevens, startpagina en accentkleur. PDF-downloads komen in Downloads. De app vereist een internetverbinding en Android 11 of hoger.
+The Android app requires Android 11 or later and an internet connection. It shares the same records, start page and accent color as the web app. PDF exports are saved in Downloads.
 
-Bij de eerste aanmelding opent de app de standaardbrowser. Bevestig daar het apparaat en kies **Open BabyTime**. Een bestaande browsersessie kan daarvoor worden hergebruikt. De gewone login is ook beschikbaar. De sessie blijft bewaard op het apparaat. In **Instellingen → Apparaatbeheer** kun je via de browser gekoppelde Android-apparaten bekijken en hun toegang intrekken.
+## Sign in and manage devices
 
-Bouw met JDK 17, Android SDK 36, aapt2, zipalign, D8 en zip. Zet ANDROID_JAR, R8_JAR en JAVA_HOME en voer `bash build.sh` uit. Het buildscript maakt `build/BabyTime-unsigned.apk`. Onderteken het pakket voor installatie met apksigner en de bestaande BabyTime-ondertekeningssleutel. De pakketnaam is `com.infamust.babytime`.
+On first sign-in, the app opens the default browser. If you already have a BabyTime session there, confirm the device and choose **Open BabyTime** to return to the app. You can also sign in directly in the app. To review or revoke browser-linked devices, go to **Settings → Device management**.
 
-Het adaptieve icoon bevat een eigen beeldmerk van een slapende baby in een mintgroene deken en een koraalkleurig hartje. Hetzelfde beeldmerk staat naast de naam BabyTime in het logo.
+Enable the ongoing notification from the Feeding page to see suggested times for the next feeding. Tapping the notification opens the Feeding page.
+
+## Build and sign the APK
+
+The build needs Bash, JDK 17, Android SDK Platform 36, D8/R8 and the Android build tools. Make `aapt2`, `zipalign`, `apksigner` and `zip` available on your path. Set `JAVA_HOME` to your JDK directory, `ANDROID_JAR` to the Platform 36 `android.jar` file and `R8_JAR` to the D8/R8 JAR file. The build script also accepts explicit tool paths in `AAPT2` and `ZIPALIGN`.
+
+Run the build from the repository root.
+
+```bash
+bash BabyTime.Android/build.sh
+```
+
+The build produces `BabyTime.Android/build/BabyTime-unsigned.apk`. Sign it with your own keystore to install a new build.
+
+```bash
+apksigner sign --ks /path/to/your-keystore.jks \
+  --out BabyTime.Android/build/BabyTime.apk \
+  BabyTime.Android/build/BabyTime-unsigned.apk
+
+apksigner verify BabyTime.Android/build/BabyTime.apk
+```
+
+To update an existing installation of `com.infamust.babytime` in place, use the same signing key as the installed APK and increase `versionCode` in the Android manifest for each release.
+
+## Connect to your own server
+
+The default build connects to `baby.infamust.com`. Before building for another instance, set your HTTPS server in `MainActivity.java`, `BrowserSignIn.java` and `FeedingNotification.java`. These settings cover the web view, browser sign-in and notification requests. [Android Java source](src/main/java/com/infamust/babytime)
+
+## App icon
+
+The adaptive launcher icon shows a sleeping baby in a mint-green blanket with a coral heart. The same mark appears alongside the BabyTime name in the app logo.
