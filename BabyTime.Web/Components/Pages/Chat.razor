@@ -173,7 +173,7 @@
 
     private sealed class ChatDraft
     {
-        [Required, MaxLength(1200)]
+        [Required(ErrorMessageResourceType = typeof(UiValidation), ErrorMessageResourceName = nameof(UiValidation.Required)), MaxLength(1200, ErrorMessageResourceType = typeof(UiValidation), ErrorMessageResourceName = nameof(UiValidation.Length))]
         public string Text { get; set; } = string.Empty;
     }
 

@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">BabyTime</string>
+    <string name="offline">BabyTime 暂时不可用。</string>
+    <string name="retry">重试</string>
+    <string name="download_started">下载已开始。文件将保存在下载目录。</string>
+    <string name="download_failed">无法开始下载。</string>
+    <string name="no_app_for_link">没有可用来打开此链接的应用。</string>
+    <string name="no_file_picker">没有可用来选择文件的应用。</string>
+    <string name="browser_sign_in_failed">浏览器登录失败。请重试或直接在应用中登录。</string>
+    <string name="browser_sign_in_expired">浏览器登录已过期。请从 BabyTime 重新开始。</string>
+    <string name="feeding_notification_title">下次喂奶</string>
+    <string name="feeding_notification_channel">BabyTime · 喂养</string>
+    <string name="feeding_notification_settings">常驻喂奶通知</string>
+    <string name="feeding_notification_enable">开启</string>
+    <string name="feeding_notification_disable">关闭</string>
+    <string name="feeding_notification_permissions">允许通知</string>
+    <string name="feeding_notification_blocked">请在 Android 中允许 BabyTime 通知。</string>
+    <string name="feeding_notification_empty">尚无喂奶记录</string>
+    <string name="feeding_notification_open">点按打开喂养页面</string>
+    <string name="feeding_notification_interval">+%1$s 小时 · %2$s</string>
+</resources>

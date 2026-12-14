@@ -1188,6 +1188,10 @@ html:not(.babytime-notifications) .feeding-page .feeding-notification-settings {
 .feeding-choice:hover { background: var(--surface-soft); }
 .feeding-choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
 .feeding-last-observation .feeding-choices > button { flex: 1; }
+.feeding-observations-heading { float: none; width: auto; margin: 0 0 .4rem; font-size: .95rem; font-weight: 750; }
+.feeding-last-observation > .feeding-observation { margin: .55rem 0; }
+.feeding-observation-values { display: grid; width: 100%; gap: .25rem; }
+.feeding-observation-values > span { display: flex; justify-content: space-between; gap: .4rem; }
 .feeding-later { margin-top: .25rem; }
 .feeding-observation-link { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; width: 100%; min-height: 2.85rem; margin-top: .65rem; padding: .3rem 0; border: 0; background: transparent; color: var(--ink); text-align: left; font-size: .875rem; }
 .feeding-observation-link > span:first-child { color: var(--muted); }
@@ -1457,3 +1461,44 @@ img.brand-mark {
 .measurement-custom { border: 0; margin: 0; padding: 0; min-width: 0; }
 .weight-latest time { font-size: .82rem; }
 .temperature-source { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
+
+.language-selector {
+  position: relative;
+}
+
+.language-selector summary {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  cursor: pointer;
+}
+
+.language-selector summary::after {
+  content: "▾";
+}
+
+.language-selector ul {
+  position: absolute;
+  inset: calc(100% + .35rem) 0 auto auto;
+  z-index: 20;
+  min-width: max(100%, 10rem);
+  margin: 0;
+  padding: .3rem;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+  background: #fff;
+  box-shadow: 0 .45rem 1.2rem rgba(10, 48, 42, .15);
+}
+
+.language-selector li a {
+  display: block;
+  padding: .4rem .65rem;
+  color: var(--primary-strong);
+  border-radius: .45rem;
+}
+
+.language-selector a:hover,
+.language-selector a[aria-current="true"] {
+  background: var(--surface-soft);
+}

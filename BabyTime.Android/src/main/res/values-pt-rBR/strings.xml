@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">BabyTime</string>
+    <string name="offline">O BabyTime está temporariamente indisponível.</string>
+    <string name="retry">Tentar novamente</string>
+    <string name="download_started">Download iniciado. O arquivo aparecerá na pasta Downloads.</string>
+    <string name="download_failed">Não foi possível iniciar o download.</string>
+    <string name="no_app_for_link">Nenhum aplicativo encontrado para abrir este link.</string>
+    <string name="no_file_picker">Nenhum aplicativo encontrado para escolher um arquivo.</string>
+    <string name="browser_sign_in_failed">O login pelo navegador falhou. Tente novamente ou entre direto no aplicativo.</string>
+    <string name="browser_sign_in_expired">O login pelo navegador expirou. Comece novamente pelo BabyTime.</string>
+    <string name="feeding_notification_title">Próxima mamada</string>
+    <string name="feeding_notification_channel">BabyTime · Mamadas</string>
+    <string name="feeding_notification_settings">Notificação contínua de mamada</string>
+    <string name="feeding_notification_enable">Ativar</string>
+    <string name="feeding_notification_disable">Desativar</string>
+    <string name="feeding_notification_permissions">Permitir notificações</string>
+    <string name="feeding_notification_blocked">Permita as notificações do BabyTime no Android.</string>
+    <string name="feeding_notification_empty">Ainda não há mamadas registradas</string>
+    <string name="feeding_notification_open">Toque para abrir Mamadas</string>
+    <string name="feeding_notification_interval">+%1$s h · %2$s</string>
+</resources>

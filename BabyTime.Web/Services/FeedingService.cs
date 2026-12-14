@@ -144,12 +144,20 @@ public sealed class FeedingService(IDbContextFactory<ApplicationDbContext> facto
         await SaveAsync(db);
     }
 
-    public async Task ObserveAsync(Guid id, int revision, SpitUp spitUp)
+    public async Task ObserveAsync(Guid id, int revision, SpitUp? spitUp = null,
+        DiaperObservation? urine = null, DiaperObservation? stool = null)
     {
-        if (!Enum.IsDefined(spitUp)) throw new ArgumentException("ErrorSaving");
+        if ((spitUp, urine, stool) == (null, null, null) ||
+            spitUp is { } spit && !Enum.IsDefined(spit) ||
+            urine is { } wet && !Enum.IsDefined(wet) ||
+            stool is { } dirty && !Enum.IsDefined(dirty))
+            throw new ArgumentException("ErrorSaving");
+
         await using var db = await factory.CreateDbContextAsync();
         var feeding = await FindAsync(db, id, revision);
-        feeding.SpitUp = spitUp;
+        feeding.SpitUp = spitUp ?? feeding.SpitUp;
+        feeding.Urine = urine ?? feeding.Urine;
+        feeding.Stool = stool ?? feeding.Stool;
         feeding.Revision++;
         await SaveAsync(db);
     }

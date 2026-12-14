@@ -17,7 +17,7 @@
         <fieldset class="feeding-editor-fields" disabled="@Busy">
             <div class="feeding-fields">
                 <label class="span-2">@T["FeedingDateTime"]
-                    <InputDate Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="Draft.StartedLocal" step="any" />
+                    <InputDate ParsingErrorMessage="@T["ValidationDate"]" Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="Draft.StartedLocal" step="any" />
                 </label>
                 <fieldset class="span-2 feeding-observation">
                     <legend>@T["FeedingBreast"]</legend>
@@ -26,7 +26,7 @@
                             <button type="button" class="feeding-choice" aria-pressed="@(LeftSelected ? "true" : "false")"
                                     @onclick="() => ToggleSide(BreastSide.Left)">@T["FeedingLeft"]</button>
                             <label>@T["FeedingLeftMinutes"]
-                                <InputNumber TValue="decimal?" class="form-control" Value="Draft.LeftMinutes"
+                                <InputNumber ParsingErrorMessage="@T["ValidationNumber"]" TValue="decimal?" class="form-control" Value="Draft.LeftMinutes"
                                              ValueChanged="SetLeftMinutes" ValueExpression="() => Draft.LeftMinutes" min="0" max="1440" step="0.01" />
                             </label>
                         </div>
@@ -34,7 +34,7 @@
                             <button type="button" class="feeding-choice" aria-pressed="@(RightSelected ? "true" : "false")"
                                     @onclick="() => ToggleSide(BreastSide.Right)">@T["FeedingRight"]</button>
                             <label>@T["FeedingRightMinutes"]
-                                <InputNumber TValue="decimal?" class="form-control" Value="Draft.RightMinutes"
+                                <InputNumber ParsingErrorMessage="@T["ValidationNumber"]" TValue="decimal?" class="form-control" Value="Draft.RightMinutes"
                                              ValueChanged="SetRightMinutes" ValueExpression="() => Draft.RightMinutes" min="0" max="1440" step="0.01" />
                             </label>
                         </div>

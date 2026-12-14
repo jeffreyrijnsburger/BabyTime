@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">BabyTime</string>
+    <string name="offline">BabyTime no está disponible temporalmente.</string>
+    <string name="retry">Reintentar</string>
+    <string name="download_started">Descarga iniciada. El archivo aparecerá en Descargas.</string>
+    <string name="download_failed">No se pudo iniciar la descarga.</string>
+    <string name="no_app_for_link">No hay ninguna aplicación para abrir este enlace.</string>
+    <string name="no_file_picker">No hay ninguna aplicación para seleccionar un archivo.</string>
+    <string name="browser_sign_in_failed">No se pudo iniciar sesión en el navegador. Inténtalo de nuevo o inicia sesión directamente.</string>
+    <string name="browser_sign_in_expired">Ha caducado el inicio de sesión en el navegador. Vuelve a empezar desde BabyTime.</string>
+    <string name="feeding_notification_title">Próxima toma</string>
+    <string name="feeding_notification_channel">BabyTime · Alimentación</string>
+    <string name="feeding_notification_settings">Notificación permanente de tomas</string>
+    <string name="feeding_notification_enable">Activar</string>
+    <string name="feeding_notification_disable">Desactivar</string>
+    <string name="feeding_notification_permissions">Permitir notificaciones</string>
+    <string name="feeding_notification_blocked">Permite las notificaciones de BabyTime en Android.</string>
+    <string name="feeding_notification_empty">Aún no se ha registrado ninguna toma</string>
+    <string name="feeding_notification_open">Toca para abrir Alimentación</string>
+    <string name="feeding_notification_interval">+%1$s h · %2$s</string>
+</resources>

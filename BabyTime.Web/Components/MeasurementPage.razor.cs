@@ -182,6 +182,6 @@ public partial class MeasurementPage
         public Guid? Id { get; init; }
         public int Revision { get; init; }
         public DateTime MeasuredLocal { get; set; }
-        [Required, MaxLength(8)] public string Value { get; set; } = "";
+        [Required(ErrorMessageResourceType = typeof(UiValidation), ErrorMessageResourceName = nameof(UiValidation.Required)), MaxLength(8, ErrorMessageResourceType = typeof(UiValidation), ErrorMessageResourceName = nameof(UiValidation.Length))] public string Value { get; set; } = "";
     }
 }

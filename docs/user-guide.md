@@ -14,7 +14,7 @@ This guide follows the same screens you see in the English web interface. The sc
 ## Get started
 
 1. Sign in with one of the parent accounts configured for your BabyTime server. On a fresh installation, the server creates both accounts when it starts.
-2. Select **EN** on the sign-in page or in the navigation to switch the interface to English.
+2. Choose your language on the sign-in page or from the language menu in the navigation.
 3. Open **Baby profiles** to edit the sample profile or add a new one. Use the baby picker on Feeding and the measurement pages if you have multiple profiles.
 4. Open **Feeding** to log a session or **Dashboard** to see baby profiles, shared memos and checklist items.
 
@@ -27,7 +27,7 @@ Both parent accounts use the same family records. The start page and accent colo
 1. On **Feeding**, choose **Start left** or **Start right**.
 2. Select the other side during the feed to switch timers. Both durations stay in the same session.
 3. Use **Pause** for a break. Select the side you want to resume on when you continue.
-4. Choose **Finish** to close the session. Use the edit icon on the last feeding or in the history to add or correct details.
+4. Choose **Finish** to close the session. In **After the feeding**, answer the questions about spit-up, a wet diaper and stool. Each answer saves separately. Choose **Record later** to close the questions and reopen them from the last feeding when ready.
 
 A running timer is saved on the server, so reloading the page can restore the session. On supported browsers, BabyTime keeps the screen awake while the timer is running and the tab is visible.
 
@@ -42,6 +42,8 @@ Choose **Add a log entry** in the overview and enter the date and time. Select t
 Switch between **Day**, **Week** and **Month** in the feeding overview. Use the date picker to move to a particular period. Filter by side or spit-up, or search the notes. The overview shows separate left and right durations alongside counts for feedings and diaper observations.
 
 ![Feeding overview with a side picker, next feeding times and the period chart](screenshots/feeding.png)
+
+![Quick questions about spit-up, a wet diaper and stool after feeding](screenshots/feeding-observations.png)
 
 The [mobile timer screenshot](screenshots/feeding-mobile.png) shows an active feed. For the Android notification, see [Android and account settings](#android-and-account-settings).
 

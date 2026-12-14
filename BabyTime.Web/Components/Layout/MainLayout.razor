@@ -40,7 +40,19 @@
 
             <div class="top-actions">
                 <NavLink class="language-link" href="@AppRoutes.Settings" @onclick="CloseMenu">@T["Settings"]</NavLink>
-                <a class="language-link" href="@LanguageUrl(T.IsEnglish ? "nl-NL" : "en-US")">@(T.IsEnglish ? "NL" : "EN")</a>
+                <details class="language-selector">
+                    <summary class="language-link" aria-label="@T["Language"]">@T.ActiveLanguage</summary>
+                    <ul>
+                        @foreach (var (culture, name) in UiText.Languages)
+                        {
+                            <li>
+                                <a href="@UiText.LanguageUrl(culture, "/" + Navigation.ToBaseRelativePath(Navigation.Uri))"
+                                   lang="@culture" hreflang="@culture" aria-current="@(T.Culture == culture ? "true" : null)"
+                                   data-enhance-nav="false">@name</a>
+                            </li>
+                        }
+                    </ul>
+                </details>
                 <form method="post" action="/uitloggen">
                     <AntiforgeryToken />
                     <button type="submit" class="btn btn-soft">@T["Logout"]</button>
@@ -101,9 +113,4 @@
         menuOpen = false;
     }
 
-    private string LanguageUrl(string culture)
-    {
-        var current = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
-        return $"/taal?culture={culture}&returnUrl={Uri.EscapeDataString(current)}";
-    }
 }

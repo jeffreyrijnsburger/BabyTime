@@ -38,11 +38,11 @@
         </label>
         <label>
             @T["DueDate"]
-            <InputDate class="form-control" @bind-Value="Item.DueDate" />
+            <InputDate ParsingErrorMessage="@T["ValidationDate"]" class="form-control" @bind-Value="Item.DueDate" />
         </label>
         <label>
             @T["PregnancyWeek"]
-            <InputNumber class="form-control" @bind-Value="Item.PregnancyWeek" />
+            <InputNumber ParsingErrorMessage="@T["ValidationNumber"]" class="form-control" @bind-Value="Item.PregnancyWeek" />
         </label>
         <label>
             @T["AssignedUser"]
@@ -56,7 +56,7 @@
         </label>
         <label>
             @T["SortOrder"]
-            <InputNumber class="form-control" @bind-Value="Item.SortOrder" />
+            <InputNumber ParsingErrorMessage="@T["ValidationNumber"]" class="form-control" @bind-Value="Item.SortOrder" />
         </label>
         <label class="span-2">
             @T["Description"]
@@ -102,28 +102,9 @@
         await OnSave.InvokeAsync();
     }
 
-    private string Label(ChecklistCategory category) => category switch
-    {
-        ChecklistCategory.NaGeboorte => T.IsEnglish ? "After birth" : "Na geboorte",
-        ChecklistCategory.Medisch => T.IsEnglish ? "Medical" : "Medisch",
-        ChecklistCategory.Administratie => T.IsEnglish ? "Administration" : "Administratie",
-        ChecklistCategory.Spullen => T.IsEnglish ? "Supplies" : "Spullen",
-        ChecklistCategory.Babykamer => T.IsEnglish ? "Nursery" : "Babykamer",
-        ChecklistCategory.Geboorte => T.IsEnglish ? "Birth" : "Geboorte",
-        _ => T.IsEnglish ? "General" : "Algemeen"
-    };
+    private string Label(ChecklistCategory category) => T["ExportCategory" + category];
 
-    private string Label(ChecklistStatus status) => status switch
-    {
-        ChecklistStatus.Done => T.IsEnglish ? "Done" : "Klaar",
-        ChecklistStatus.Archived => T.IsEnglish ? "Archived" : "Gearchiveerd",
-        _ => T.IsEnglish ? "Open" : "Open"
-    };
+    private string Label(ChecklistStatus status) => T["ExportStatus" + status];
 
-    private string Label(ChecklistPriority priority) => priority switch
-    {
-        ChecklistPriority.Low => T.IsEnglish ? "Low" : "Laag",
-        ChecklistPriority.High => T.IsEnglish ? "High" : "Hoog",
-        _ => T.IsEnglish ? "Normal" : "Normaal"
-    };
+    private string Label(ChecklistPriority priority) => T["ExportPriority" + priority];
 }

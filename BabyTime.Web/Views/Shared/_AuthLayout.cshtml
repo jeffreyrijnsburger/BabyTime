@@ -1,6 +1,7 @@
-@inject BabyTime.Services.UiText T
+@using BabyTime.Services
+@inject UiText T
 <!DOCTYPE html>
-<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<html lang="@T.Culture">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -10,7 +11,18 @@
     <link rel="icon" type="image/png" href="/images/babytime-mark.png" />
 </head>
 <body class="auth-body">
-    <a class="auth-language" href="/taal?culture=@(T.IsEnglish ? "nl-NL" : "en-US")&returnUrl=/inloggen">@(T.IsEnglish ? "NL" : "EN")</a>
+    <details class="language-selector auth-language">
+        <summary class="language-link" aria-label="@T["Language"]">@T.ActiveLanguage</summary>
+        <ul>
+            @foreach (var (culture, name) in UiText.Languages)
+            {
+                <li>
+                    <a href="@UiText.LanguageUrl(culture, Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)"
+                       lang="@culture" hreflang="@culture" aria-current="@(T.Culture == culture ? "true" : null)">@name</a>
+                </li>
+            }
+        </ul>
+    </details>
     <main class="auth-shell">
         @RenderBody()
     </main>

@@ -140,24 +140,41 @@
                                 }
                             </dl>
                         </section>
-                        @if ((last.SpitUp == SpitUp.NotRecorded && dismissedSpitId != last.Id) || (observationId == last.Id && lastObservation))
+                        @if ((HasMissingObservations(last) && dismissedObservationId != last.Id) || (observationId == last.Id && lastObservation))
                         {
-                            <fieldset class="feeding-observation feeding-last-observation">
-                                <legend>@T["FeedingSpitQuestion"]</legend>
-                                <div class="feeding-choices">
-                                    @foreach (var observation in new[] { SpitUp.None, SpitUp.Yes, SpitUp.Small, SpitUp.Large })
-                                    {
-                                        <button type="button" class="feeding-choice" aria-pressed="@(last.SpitUp == observation ? "true" : "false")" disabled="@(busy || draft is not null)" @onclick="() => ObserveAsync(last, observation)">@Observation(observation)</button>
-                                    }
-                                </div>
-                                <button type="button" class="feeding-text-button feeding-later" @onclick="() => DismissObservation(last.Id)">@T["FeedingLater"]</button>
+                            <fieldset class="feeding-last-observation" disabled="@ControlsLocked">
+                                <legend class="feeding-observations-heading">@T["FeedingAfter"]</legend>
+                                <fieldset class="feeding-observation">
+                                    <legend>@T["FeedingSpitQuestion"]</legend>
+                                    <div class="feeding-choices">
+                                        @foreach (var observation in new[] { SpitUp.None, SpitUp.Yes, SpitUp.Small, SpitUp.Large })
+                                        {
+                                            <button type="button" class="feeding-choice" aria-pressed="@(last.SpitUp == observation ? "true" : "false")"
+                                                    @onclick="() => ObserveLastAsync(last, spitUp: observation)">@Observation(observation)</button>
+                                        }
+                                    </div>
+                                </fieldset>
+                                <FeedingDiaperChoices Label="@T["FeedingUrineQuestion"]" Value="last.Urine"
+                                                      ValueChanged="value => ObserveLastAsync(last, urine: value)" />
+                                <FeedingDiaperChoices Label="@T["FeedingStoolQuestion"]" Value="last.Stool"
+                                                      ValueChanged="value => ObserveLastAsync(last, stool: value)" />
+                                <button type="button" class="feeding-text-button feeding-later" @onclick="() => DismissObservation(last.Id)">
+                                    @T[HasMissingObservations(last) ? "FeedingLater" : "Done"]
+                                </button>
                             </fieldset>
                         }
                         else
                         {
                             <button type="button" class="feeding-observation-link" disabled="@ControlsLocked" title="@T["Edit"]"
-                                    aria-label="@($"{T["FeedingSpitLabel"]}: {ObservationSummary(last.SpitUp)}. {T["Edit"]}")"
-                                    @onclick="() => OpenObservation(last.Id, true)"><span>@T["FeedingSpitLabel"]</span> <strong>@ObservationSummary(last.SpitUp)</strong><span class="feeding-observation-edit"><FeedingIcon Name="edit" /></span></button>
+                                    @onclick="() => OpenObservation(last.Id, true)">
+                                <span>@T["FeedingAfter"]</span>
+                                <span class="feeding-observation-edit" aria-hidden="true"><FeedingIcon Name="edit" /></span>
+                                <span class="feeding-observation-values">
+                                    <span>@T["FeedingSpitLabel"] <strong>@ObservationSummary(last.SpitUp)</strong></span>
+                                    <span>@T["FeedingUrine"] <strong>@DiaperSummary(last.Urine)</strong></span>
+                                    <span>@T["FeedingStool"] <strong>@DiaperSummary(last.Stool)</strong></span>
+                                </span>
+                            </button>
                         }
                     </section>
                 }

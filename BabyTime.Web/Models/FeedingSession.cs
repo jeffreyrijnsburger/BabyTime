@@ -1,3 +1,4 @@
+using BabyTime.Services;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -40,7 +41,7 @@ public sealed class FeedingSession
     [NotMapped] public bool RightDurationUnknown => Sides is FeedingSides.Right or FeedingSides.Both && RightMilliseconds == 0;
     [NotMapped] public bool HasUnknownDuration => LeftDurationUnknown || RightDurationUnknown;
     [NotMapped] public bool HasSpitUp => SpitUp is SpitUp.Yes or SpitUp.Small or SpitUp.Large;
-    [MaxLength(1000)] public string? Notes { get; set; }
+    [MaxLength(1000, ErrorMessageResourceType = typeof(UiValidation), ErrorMessageResourceName = nameof(UiValidation.Length))] public string? Notes { get; set; }
     public string CreatedByUserId { get; set; } = string.Empty;
     public ApplicationUser? CreatedByUser { get; set; }
     public int Revision { get; set; }
