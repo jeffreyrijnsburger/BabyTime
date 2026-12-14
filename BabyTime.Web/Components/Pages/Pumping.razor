@@ -1,0 +1,165 @@
+@page "/kolven"
+@attribute [Authorize]
+@using BabyTime.ViewModels
+@inject UiText T
+
+<PageTitle>@T["Pumping"]</PageTitle>
+
+<div class="pumping-page">
+    <header class="feeding-page-heading">
+        <h1>@T["Pumping"]</h1>
+        @if (babies is { Count: > 1 })
+        {
+            <label class="feeding-baby-picker">
+                <span>@T["Baby"]</span>
+                <select class="form-select" @bind="babyId" @bind:after="SelectBabyAsync" disabled="@busy">
+                    @foreach (var baby in babies)
+                    {
+                        <option value="@baby.Id">@baby.Nickname</option>
+                    }
+                </select>
+            </label>
+        }
+        else if (babies?.FirstOrDefault() is { } baby)
+        {
+            <span class="feeding-baby-name">@baby.Nickname</span>
+        }
+        @if (babyId != 0)
+        {
+            <PdfExportLink Section="kolven" Query="@($"?baby={babyId}&from={range.From:yyyy-MM-dd}&to={range.To:yyyy-MM-dd}")" />
+        }
+    </header>
+
+    @if (error is not null)
+    {
+        <div class="app-alert app-alert-error" role="alert">@error</div>
+    }
+    @if (notice is not null)
+    {
+        <div class="app-alert app-alert-success" role="status">@notice</div>
+    }
+
+    @if (babies?.Count == 0)
+    {
+        <section class="feeding-surface">
+            <h2>@T["NoBabies"]</h2>
+            <a class="btn feeding-add" href="@AppRoutes.Babies">@T["NewBaby"]</a>
+        </section>
+    }
+    else if (babyId != 0)
+    {
+        <section class="feeding-surface" aria-labelledby="pumping-editor">
+            <h2 id="pumping-editor" tabindex="-1" @ref="editor">@T[draft.Revision == 0 ? "PumpingAdd" : "PumpingEdit"]</h2>
+            <EditForm Model="draft" @key="draft" OnValidSubmit="SaveAsync" FormName="pumping-session">
+                <ValidationSummary />
+                <fieldset class="feeding-editor-fields pumping-fields" disabled="@busy">
+                    <label>
+                        @T["PumpingDate"]
+                        <InputDate Type="InputDateType.DateTimeLocal" ParsingErrorMessage="@T["ValidationDate"]" class="form-control" @bind-Value="draft.PumpedLocal" />
+                    </label>
+                    <label>
+                        @T["PumpingDurationMinutes"]
+                        <input class="form-control" type="text" inputmode="decimal" maxlength="6" @bind="draft.DurationMinutes" @bind:event="oninput" />
+                    </label>
+                    <label>
+                        @T["PumpingLeftMl"]
+                        <input class="form-control" type="text" inputmode="decimal" maxlength="6" @bind="draft.LeftMl" @bind:event="oninput" />
+                    </label>
+                    <label>
+                        @T["PumpingRightMl"]
+                        <input class="form-control" type="text" inputmode="decimal" maxlength="6" @bind="draft.RightMl" @bind:event="oninput" />
+                    </label>
+                    <label class="span-2">
+                        @T["PumpingNotes"]
+                        <textarea class="form-control" rows="3" maxlength="@PumpingLog.MaxNotesLength" @bind="draft.Notes" @bind:event="oninput"></textarea>
+                    </label>
+                    <div class="feeding-editor-actions span-2">
+                        <button type="submit" class="btn feeding-add">@T["Save"]</button>
+                        @if (draft.Revision != 0)
+                        {
+                            <button type="button" class="btn btn-soft" @onclick="NewDraft">@T["Cancel"]</button>
+                        }
+                    </div>
+                </fieldset>
+            </EditForm>
+        </section>
+
+        <section class="feeding-surface pumping-history" aria-labelledby="pumping-history">
+            <h2 id="pumping-history">@T["PumpingHistory"]</h2>
+            <fieldset class="pumping-range" aria-label="@T["MeasurementPeriod"]" disabled="@busy">
+                <label>
+                    @T["MeasurementFrom"]
+                    <InputDate class="form-control" ParsingErrorMessage="@T["ValidationDate"]" @bind-Value="from" />
+                </label>
+                <label>
+                    @T["MeasurementTo"]
+                    <InputDate class="form-control" ParsingErrorMessage="@T["ValidationDate"]" @bind-Value="to" />
+                </label>
+                <button type="button" class="btn btn-soft" @onclick="() => SetRangeAsync(new(from, to))">@T["MeasurementApply"]</button>
+                <button type="button" class="btn btn-soft" @onclick="() => SetRangeAsync(default)">@T["MeasurementAll"]</button>
+            </fieldset>
+
+            @if (sessions.Count == 0)
+            {
+                <p>@T["PumpingEmpty"]</p>
+            }
+            else
+            {
+                <dl class="pumping-totals">
+                    <div><dt>@T["FeedingLeft"]</dt><dd>@T.FormatMilkVolume(sessions.Exists(row => row.LeftMl.HasValue) ? sessions.Sum(row => row.LeftMl) : null)</dd></div>
+                    <div><dt>@T["FeedingRight"]</dt><dd>@T.FormatMilkVolume(sessions.Exists(row => row.RightMl.HasValue) ? sessions.Sum(row => row.RightMl) : null)</dd></div>
+                    <div><dt>@T["PumpingTotal"]</dt><dd>@T.FormatMilkVolume(sessions.Sum(row => row.TotalMl))</dd></div>
+                </dl>
+                <div class="feeding-data-scroll">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th scope="col">@T["PumpingDate"]</th>
+                                <th scope="col">@T["FeedingLeft"]</th>
+                                <th scope="col">@T["FeedingRight"]</th>
+                                <th scope="col">@T["PumpingTotal"]</th>
+                                <th scope="col">@T["PumpingDuration"]</th>
+                                <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in sessions)
+                            {
+                                <tr @key="row.Id">
+                                    <th scope="row">
+                                        <time datetime="@row.PumpedAt.ToString("O")">@FeedingTime.Local(row.PumpedAt).ToString("g")</time>
+                                        @if (row.Notes is { } notes)
+                                        {
+                                            <span class="pumping-note">@notes</span>
+                                        }
+                                    </th>
+                                    <td>@T.FormatMilkVolume(row.LeftMl)</td>
+                                    <td>@T.FormatMilkVolume(row.RightMl)</td>
+                                    <td><strong>@T.FormatMilkVolume(row.TotalMl)</strong></td>
+                                    <td>@T.FormatPumpingDuration(row.DurationMinutes)</td>
+                                    <td>
+                                        @if (pendingDelete == row.Id)
+                                        {
+                                            <div class="feeding-delete-confirm">
+                                                <p>@T["PumpingDelete"]</p>
+                                                <button type="button" class="btn feeding-danger" disabled="@busy" @onclick="() => DeleteAsync(row)">@T["Delete"]</button>
+                                                <button type="button" class="btn btn-soft" disabled="@busy" @onclick="() => pendingDelete = null">@T["Cancel"]</button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="weight-actions">
+                                                <RecordActionButton Disabled="busy" OnClick="() => Edit(row)" />
+                                                <RecordActionButton Icon="trash" Disabled="busy" Expanded="false" OnClick="() => pendingDelete = row.Id" />
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+</div>

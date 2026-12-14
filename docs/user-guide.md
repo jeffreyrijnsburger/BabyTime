@@ -4,6 +4,7 @@ This guide follows the same screens you see in the English web interface. The sc
 
 - [Get started](#get-started)
 - [Feeding](#feeding)
+- [Pumping](#pumping)
 - [Weight, length and temperature](#weight-length-and-temperature)
 - [Dashboard and baby profiles](#dashboard-and-baby-profiles)
 - [Checklist and purchases](#checklist-and-purchases)
@@ -46,6 +47,17 @@ Switch between **Day**, **Week** and **Month** in the feeding overview. Use the 
 ![Quick questions about spit-up, a wet diaper and stool after feeding](screenshots/feeding-observations.png)
 
 The [mobile timer screenshot](screenshots/feeding-mobile.png) shows an active feed. For the Android notification, see [Android and account settings](#android-and-account-settings).
+
+## Pumping
+
+1. Open **Pumping**. Select a baby if your household has more than one profile.
+2. Enter the session date and time, then the amount expressed on the left and right in milliliters. Leave a side blank if you did not record it. Enter `0` when you measured zero.
+3. Add the session duration in minutes and a note if you have them. Select **Save**.
+4. Use the date range to review sessions and totals. Each entry has edit and delete buttons.
+
+Choose **Download PDF** for the selected baby's pumping history and date range. The PDF includes the amounts per side, the session total, duration and note.
+
+![Pumping log with per-side amounts, duration, a session note and totals](screenshots/pumping.png)
 
 ## Weight, length and temperature
 

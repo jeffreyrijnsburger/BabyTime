@@ -27,6 +27,7 @@
             <nav class="main-nav" aria-label="@T["Menu"]">
                 <NavLink href="/" Match="NavLinkMatch.All" @onclick="CloseMenu">@T["Dashboard"]</NavLink>
                 <NavLink href="/voeding" @onclick="CloseMenu">@T["Feeding"]</NavLink>
+                <NavLink href="@AppRoutes.Pumping" @onclick="CloseMenu">@T["Pumping"]</NavLink>
                 <NavLink href="@AppRoutes.Weight" @onclick="CloseMenu">@T["Weight"]</NavLink>
                 <NavLink href="@AppRoutes.Temperature" @onclick="CloseMenu">@T["Temperature"]</NavLink>
                 <NavLink href="@AppRoutes.Length" @onclick="CloseMenu">@T["Length"]</NavLink>

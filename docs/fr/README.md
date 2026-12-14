@@ -18,6 +18,12 @@ Après la tétée, vous pouvez indiquer si bébé a régurgité, s’il a mouill
 
 ![Observations de régurgitation, d’urine et de selles après la tétée](feeding-observations.png)
 
+## Tirage du lait
+
+Dans **Tirage du lait**, choisissez le bébé, la date et l’heure. Saisissez les millilitres de chaque côté et ajoutez éventuellement une note. Laissez vide un côté non renseigné et saisissez `0` lorsque la quantité mesurée était nulle. Enregistrez, consultez les totaux ou sélectionnez des dates pour retrouver des séances. Les entrées sont modifiables et supprimables. Vous pouvez exporter la période affichée en PDF. Tu peux également indiquer la durée en minutes.
+
+![Journal de tirage du lait](../screenshots/pumping.png)
+
 ## Poids, taille et température
 
 Chaque type de mesure dispose de son propre graphique, historique et export. Saisissez le poids en grammes, la taille en centimètres et la température en degrés Celsius. Sélectionnez le bébé et indiquez la date, l’heure et la valeur. Les périodes de 7, 30 et 90 jours, **Toutes les dates** ou une plage personnalisée actualisent le graphique et l’historique. Vous pouvez modifier et supprimer une mesure. Les zones de température sont indiquées en couleur, avec des liens de référence sous le graphique.

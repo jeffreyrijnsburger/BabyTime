@@ -38,6 +38,7 @@ builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<AndroidBrowserFlows>();
 builder.Services.AddScoped<FeedingService>();
+builder.Services.AddScoped<PumpingLog>();
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>

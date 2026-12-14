@@ -18,6 +18,12 @@ Depois de finalizar, informe se houve regurgitação, fralda molhada ou fezes. C
 
 ![Regurgitação, urina e fezes após a mamada](feeding-observations.png)
 
+## Extração de leite
+
+Em **Extração de leite**, escolha o bebê, a data e a hora. Informe os mililitros de cada lado e acrescente uma observação se quiser. Deixe em branco o lado sem registro ou informe `0` quando mediu zero. Use o intervalo de datas para consultar sessões e totais. Você pode editar, excluir e exportar o período selecionado em PDF. Você também pode informar a duração em minutos.
+
+![Registro de extração de leite](../screenshots/pumping.png)
+
 ## Peso, comprimento e temperatura
 
 Cada medição tem página própria, gráfico, histórico e exportação. Registre o peso em gramas, o comprimento em centímetros e a temperatura em graus Celsius. Selecione o bebê, informe data, hora e valor e salve. Use 7, 30 ou 90 dias, **Todas as datas** ou um intervalo personalizado para atualizar o gráfico e a lista. Abra uma medição salva para corrigi-la ou excluí-la. O gráfico de temperatura mostra faixas coloridas e links de referência.

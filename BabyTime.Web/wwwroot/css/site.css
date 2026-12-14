@@ -1502,3 +1502,43 @@ img.brand-mark {
 .language-selector a[aria-current="true"] {
   background: var(--surface-soft);
 }
+
+.pumping-page { display: grid; gap: 1rem; }
+.pumping-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .6rem;
+  margin: 0 0 1rem;
+}
+.pumping-range label { min-width: 9.5rem; }
+.pumping-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .7rem;
+  margin: 0 0 1rem;
+}
+.pumping-totals > div { background: var(--surface-soft); border-radius: .65rem; padding: .65rem; }
+.pumping-totals dt { color: var(--muted); font-size: .8rem; }
+.pumping-totals dd { margin: 0; font-weight: 750; }
+.pumping-history th[scope="row"] { min-width: 8rem; }
+.pumping-history td { white-space: nowrap; }
+.pumping-note {
+  display: block;
+  margin-top: .2rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pumping-page > * { min-width: 0; }
+.pumping-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .85rem;
+  margin-top: .85rem;
+}
+.pumping-fields > label, .pumping-range > label { display: grid; gap: .3rem; min-width: 0; }
+.pumping-fields > .span-2 { grid-column: 1 / -1; }

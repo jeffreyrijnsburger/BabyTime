@@ -396,6 +396,50 @@ namespace BabyTime.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BabyTime.Models.PumpingSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BabyProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("DurationMinutes")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)");
+
+                    b.Property<decimal?>("LeftMl")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("PumpedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("RightMl")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BabyProfileId", "PumpedAt");
+
+                    b.ToTable("PumpingSessions", t =>
+                        {
+                            t.HasCheckConstraint("CK_Pumping_Duration", "\"DurationMinutes\" IS NULL OR \"DurationMinutes\" BETWEEN 0 AND 1440");
+
+                            t.HasCheckConstraint("CK_Pumping_Volumes", "(\"LeftMl\" IS NOT NULL OR \"RightMl\" IS NOT NULL) AND (\"LeftMl\" IS NULL OR \"LeftMl\" >= 0) AND (\"RightMl\" IS NULL OR \"RightMl\" >= 0)");
+                        });
+                });
+
             modelBuilder.Entity("BabyTime.Models.PurchaseItem", b =>
                 {
                     b.Property<int>("Id")
@@ -766,6 +810,15 @@ namespace BabyTime.Migrations
                         .IsRequired();
 
                     b.Navigation("BabyProfile");
+                });
+
+            modelBuilder.Entity("BabyTime.Models.PumpingSession", b =>
+                {
+                    b.HasOne("BabyTime.Models.BabyProfile", null)
+                        .WithMany()
+                        .HasForeignKey("BabyProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BabyTime.Models.TrustedAndroidDevice", b =>
