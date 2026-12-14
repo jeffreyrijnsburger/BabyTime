@@ -55,6 +55,12 @@ public sealed class UiText
         return translations;
     }
 
+    public string FormatMilkVolume(decimal? value) =>
+        value is { } amount ? $"{amount:0.#} {this["PumpingMl"]}" : "—";
+
+    public string FormatPumpingDuration(decimal? value) =>
+        value is { } minutes ? $"{minutes:0.#} {this["FeedingMinutesShort"]}" : "—";
+
     public string FormatBabyAge(DateOnly birth, DateOnly today)
     {
         if (today <= birth) return this["BabyBornToday"];
@@ -128,6 +134,27 @@ public sealed class UiText
         ["LoginStartPageHint"] = ("Deze keuze wordt opgeslagen voor dit account.", "This choice is saved for this account."),
         ["Dashboard"] = ("Dashboard", "Dashboard"),
         ["Feeding"] = ("Voeding", "Feeding"),
+        ["Pumping"] = ("Kolven", "Pumping"),
+        ["PumpingAdd"] = ("Kolfsessie toevoegen", "Add pumping session"),
+        ["PumpingEdit"] = ("Kolfsessie bewerken", "Edit pumping session"),
+        ["PumpingDate"] = ("Datum en tijd", "Date and time"),
+        ["PumpingDuration"] = ("Duur", "Duration"),
+        ["PumpingDurationMinutes"] = ("Duur in minuten (optioneel)", "Duration in minutes (optional)"),
+        ["PumpingInvalidDuration"] = ("Vul 0 tot 1440 minuten in met maximaal één decimaal.", "Enter 0 to 1440 minutes with up to one decimal place."),
+        ["PumpingLeftMl"] = ("Links (ml)", "Left (ml)"),
+        ["PumpingRightMl"] = ("Rechts (ml)", "Right (ml)"),
+        ["PumpingNotes"] = ("Opmerking (optioneel)", "Note (optional)"),
+        ["PumpingTotal"] = ("Totaal", "Total"),
+        ["PumpingMl"] = ("ml", "ml"),
+        ["PumpingHistory"] = ("Kolfsessies", "Pumping sessions"),
+        ["PumpingEmpty"] = ("Geen kolfsessies in deze periode.", "No pumping sessions in this period."),
+        ["PumpingDelete"] = ("Deze kolfsessie verwijderen?", "Delete this pumping session?"),
+        ["PumpingInvalidDate"] = ("Vul een datum en tijd in die al geweest zijn.", "Enter a date and time in the past."),
+        ["PumpingInvalidVolume"] = ("Vul 0 tot 9999,9 ml in met maximaal één decimaal.", "Enter 0 to 9,999.9 ml with up to one decimal place."),
+        ["PumpingVolumeRequired"] = ("Vul voor minstens één kant het aantal milliliters in.", "Enter the amount for at least one side."),
+        ["PumpingInvalidNotes"] = ("De opmerking mag maximaal 1000 tekens bevatten.", "The note can contain up to 1000 characters."),
+        ["PumpingSavedOutsideRange"] = ("Kolfsessie opgeslagen. De datum valt buiten de gekozen periode.", "Pumping session saved. Its date is outside the selected period."),
+        ["PumpingConflict"] = ("Deze kolfsessie is gewijzigd. De actuele gegevens zijn geladen.", "This pumping session changed. The current records have been loaded."),
         ["FeedingCurrentSection"] = ("Huidige en laatste voeding", "Current and last feeding"),
         ["FeedingStartLeft"] = ("Start links", "Start left"),
         ["FeedingStartRight"] = ("Start rechts", "Start right"),

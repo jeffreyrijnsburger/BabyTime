@@ -14,7 +14,7 @@ public sealed class PdfExportController(
 {
     private static readonly (string Key, string Label)[] Sections =
     [
-        ("dashboard", "Memos"), ("babyprofielen", "BabyProfiles"), ("voeding", "Feeding"), ("gewicht", "Weight"),
+        ("dashboard", "Memos"), ("babyprofielen", "BabyProfiles"), ("voeding", "Feeding"), ("kolven", "Pumping"), ("gewicht", "Weight"),
         ("temperatuur", "Temperature"), ("lengte", "Length"),
         ("taken", "Checklist"), ("aankopen", "Purchases"), ("fotos", "Photos"), ("bestanden", "Files"), ("chat", "Chat")
     ];
@@ -24,9 +24,9 @@ public sealed class PdfExportController(
         [FromQuery] DateOnly? to, CancellationToken cancellation)
     {
         var all = section == "dossier";
-        var measurement = section is "gewicht" or "temperatuur" or "lengte";
-        var range = measurement ? new MeasurementRange(from, to) : default;
-        if (measurement && (!ModelState.IsValid || !range.IsValid)) return BadRequest();
+        var supportsRange = section is "gewicht" or "temperatuur" or "lengte" or "kolven";
+        var range = supportsRange ? new MeasurementRange(from, to) : default;
+        if (supportsRange && (!ModelState.IsValid || !range.IsValid)) return BadRequest();
         var selected = Sections.Where(item => all || item.Key == section).ToArray();
         if (selected.Length == 0) return NotFound();
 
@@ -35,8 +35,8 @@ public sealed class PdfExportController(
         var title = all ? text["ExportDossier"] : text[selected[0].Label];
         using var pdf = new BabyPdfDocument(title, local.ToString("g"), cancellation);
 
-        var babies = selected.Any(x => x.Key is "babyprofielen" or "voeding" or "gewicht" or "temperatuur" or "lengte")
-            ? await db.BabyProfiles.AsNoTracking().Where(x => !measurement || baby == null || x.Id == baby)
+        var babies = selected.Any(x => x.Key is "babyprofielen" or "voeding" or "kolven" or "gewicht" or "temperatuur" or "lengte")
+            ? await db.BabyProfiles.AsNoTracking().Where(x => !supportsRange || baby == null || x.Id == baby)
                 .OrderBy(x => x.DueDate).ThenBy(x => x.Id).ToListAsync(cancellation)
             : [];
         var links = selected.Any(x => x.Key is "taken" or "aankopen" or "fotos")
@@ -52,6 +52,7 @@ public sealed class PdfExportController(
                 case "dashboard": await WriteMemosAsync(pdf, cancellation); break;
                 case "babyprofielen": WriteProfiles(pdf, babies); break;
                 case "voeding": await WriteFeedingAsync(pdf, babies, now, cancellation); break;
+                case "kolven": await WritePumpingAsync(pdf, babies, supportsRange ? baby : null, range, cancellation); break;
                 case "gewicht": await WriteMeasurementsAsync(pdf, babies, MeasurementKind.Weight, range, cancellation); break;
                 case "temperatuur": await WriteMeasurementsAsync(pdf, babies, MeasurementKind.Temperature, range, cancellation); break;
                 case "lengte": await WriteMeasurementsAsync(pdf, babies, MeasurementKind.Length, range, cancellation); break;
@@ -113,6 +114,24 @@ public sealed class PdfExportController(
                     entry.CreatedByUser?.DisplayName);
                 pdf.Entry(DateTimeLabel(entry.StartedAt), facts, entry.Notes);
             }
+        }
+    }
+
+    private async Task WritePumpingAsync(BabyPdfDocument pdf, List<BabyProfile> babies, int? babyId,
+        MeasurementRange range, CancellationToken cancellation)
+    {
+        if (babies.Count == 0) { pdf.Empty(text["ExportEmpty"]); return; }
+        var rows = (await PumpingLog.History(db, babyId, range).OrderBy(row => row.PumpedAt)
+            .ThenBy(row => row.Id).ToListAsync(cancellation)).ToLookup(row => row.BabyProfileId);
+        foreach (var baby in babies)
+        {
+            pdf.Section(baby.Nickname);
+            if (!rows.Contains(baby.Id)) pdf.Empty(text["PumpingEmpty"]);
+            foreach (var row in rows[baby.Id])
+                pdf.Entry(DateTimeLabel(row.PumpedAt), Facts(Field("FeedingLeft", text.FormatMilkVolume(row.LeftMl)),
+                    Field("FeedingRight", text.FormatMilkVolume(row.RightMl)),
+                    Field("PumpingTotal", text.FormatMilkVolume(row.TotalMl)),
+                    row.DurationMinutes is null ? null : Field("PumpingDuration", text.FormatPumpingDuration(row.DurationMinutes))), row.Notes);
         }
     }
 

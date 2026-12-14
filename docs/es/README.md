@@ -18,6 +18,12 @@ Después de finalizar, responde si hubo regurgitación, un pañal mojado o depos
 
 ![Observaciones de regurgitación, orina y deposiciones después de la toma](feeding-observations.png)
 
+## Extracción de leche
+
+En **Extracción de leche**, elige el bebé, la fecha y la hora. Introduce los mililitros de cada lado y añade una nota si lo deseas. Deja en blanco el lado que no registraste e introduce `0` si mediste cero. Guarda la sesión, revisa el total o usa las fechas para buscar sesiones anteriores. Puedes cambiar o eliminar un registro y descargar las sesiones visibles en PDF. También puedes indicar la duración en minutos.
+
+![Registro de extracción de leche](../screenshots/pumping.png)
+
 ## Peso, longitud y temperatura
 
 Cada medición tiene una página con gráfico, historial y exportación. Usa gramos para el peso, centímetros para la longitud y grados Celsius para la temperatura. Selecciona el bebé, escribe la fecha, la hora y el valor, y guarda. Los botones de 7, 30 y 90 días, **Todas las fechas** y el intervalo personalizado cambian el gráfico y la lista. Puedes editar o eliminar una lectura desde el historial. El gráfico de temperatura muestra las bandas de color y los enlaces de consulta bajo el gráfico.

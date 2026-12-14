@@ -4,6 +4,7 @@ public static class AppRoutes
 {
     public const string Dashboard = "/";
     public const string Feeding = "/voeding";
+    public const string Pumping = "/kolven";
     public const string Weight = "/gewicht";
     public const string Temperature = "/temperatuur";
     public const string Length = "/lengte";
@@ -20,7 +21,7 @@ public static class AppRoutes
 
     public static IReadOnlyList<(string Path, string Label)> StartPages { get; } =
     [
-        (Feeding, "Feeding"), (Dashboard, "Dashboard"), (Weight, "Weight"), (Temperature, "Temperature"), (Length, "Length"), (Babies, "BabyProfiles"),
+        (Feeding, "Feeding"), (Pumping, "Pumping"), (Dashboard, "Dashboard"), (Weight, "Weight"), (Temperature, "Temperature"), (Length, "Length"), (Babies, "BabyProfiles"),
         (Checklist, "Checklist"), (Purchases, "Purchases"), (Photos, "Photos"), (Files, "Files"), (Chat, "Chat")
     ];
 
@@ -30,7 +31,7 @@ public static class AppRoutes
 
     private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["/feeding"] = Feeding, ["/feeding/week"] = "/voeding/week", ["/feeding/month"] = "/voeding/maand",
+        ["/feeding"] = Feeding, ["/pumping"] = Pumping, ["/feeding/week"] = "/voeding/week", ["/feeding/month"] = "/voeding/maand",
         ["/weight"] = Weight, ["/temperature"] = Temperature, ["/length"] = Length, ["/settings"] = Settings,
         ["/babies"] = Babies, ["/checklist"] = Checklist,
         ["/purchases"] = Purchases, ["/photos"] = Photos, ["/files"] = Files,

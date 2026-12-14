@@ -24,6 +24,12 @@ Record left and right sides in one session, see the suggested times for the next
   <img src="feeding-mobile.png" width="360" alt="Active BabyTime feeding timer in the mobile browser">
 </p>
 
+## Pumping
+
+Log the milk expressed on each side with the session duration and a note. Use the date range to see the amounts and totals you need. [Pumping walkthrough](../user-guide.md#pumping)
+
+![Pumping log with per-side volumes, duration, notes and totals](pumping.png)
+
 ## Growth and temperature
 
 Weight, length and temperature have dedicated screens with charts, date ranges and PDF exports.

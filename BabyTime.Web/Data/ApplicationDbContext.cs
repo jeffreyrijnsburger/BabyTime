@@ -25,6 +25,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<FeedingSession> FeedingSessions => Set<FeedingSession>();
 
+    public DbSet<PumpingSession> PumpingSessions => Set<PumpingSession>();
+
     public DbSet<WeightMeasurement> WeightMeasurements => Set<WeightMeasurement>();
 
     public DbSet<HealthMeasurement> HealthMeasurements => Set<HealthMeasurement>();
@@ -48,6 +50,24 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             {
                 table.HasCheckConstraint("CK_Feeding_Durations", "\"LeftMilliseconds\" >= 0 AND \"RightMilliseconds\" >= 0");
                 table.HasCheckConstraint("CK_Feeding_Timer", "(\"ActiveSide\" IS NULL AND \"SegmentStartedAt\" IS NULL) OR (\"ActiveSide\" IS NOT NULL AND \"SegmentStartedAt\" IS NOT NULL AND \"CompletedAt\" IS NULL)");
+            });
+        });
+
+        builder.Entity<PumpingSession>(pumping =>
+        {
+            pumping.Property(x => x.Revision).IsConcurrencyToken();
+            pumping.Property(x => x.DurationMinutes).HasPrecision(5, 1);
+            pumping.Property(x => x.LeftMl).HasPrecision(5, 1);
+            pumping.Property(x => x.RightMl).HasPrecision(5, 1);
+            pumping.Property(x => x.Notes).HasMaxLength(1000);
+            pumping.HasOne<BabyProfile>().WithMany().HasForeignKey(x => x.BabyProfileId).OnDelete(DeleteBehavior.Restrict);
+            pumping.HasIndex(x => new { x.BabyProfileId, x.PumpedAt });
+            pumping.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_Pumping_Duration", "\"DurationMinutes\" IS NULL OR \"DurationMinutes\" BETWEEN 0 AND 1440");
+                table.HasCheckConstraint("CK_Pumping_Volumes",
+                    "(\"LeftMl\" IS NOT NULL OR \"RightMl\" IS NOT NULL) AND " +
+                    "(\"LeftMl\" IS NULL OR \"LeftMl\" >= 0) AND (\"RightMl\" IS NULL OR \"RightMl\" >= 0)");
             });
         });
 

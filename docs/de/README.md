@@ -18,6 +18,12 @@ Die fünf Zeiten unter **Nächste Stillmahlzeit** werden ab Beginn der letzten S
 
 ![Fragen zu Spucken, Urin und Stuhl nach dem Stillen](feeding-observations.png)
 
+## Abpumpen
+
+Wähle unter **Abpumpen** das Baby sowie Datum und Uhrzeit. Trage die Milliliter pro Seite ein und ergänze bei Bedarf eine Notiz. Lass eine Seite ohne Messung frei oder gib `0` für eine gemessene Menge von null ein. Du kannst Zeiträume auswählen, Summen ansehen und Einträge bearbeiten oder löschen. Über den PDF-Export lädst du die ausgewählten Sitzungen herunter. Die Dauer kannst du in Minuten eintragen.
+
+![Abpumpvorgänge nach Seite](../screenshots/pumping.png)
+
 ## Gewicht, Körperlänge und Temperatur
 
 Für jede Messung gibt es eine eigene Seite mit Diagramm, Verlauf und PDF-Export. Gib Gewicht in Gramm, Körperlänge in Zentimetern und Temperatur in Grad Celsius ein. Wähle das Baby, gib Datum, Uhrzeit und Wert an und speichere. Die Auswahl von 7, 30 oder 90 Tagen, **Alle Daten** oder einem eigenen Zeitraum gilt für das Diagramm und die Liste. Gespeicherte Messungen lassen sich bearbeiten und löschen. Beim Temperaturdiagramm stehen farbliche Bereiche und weiterführende Links.
