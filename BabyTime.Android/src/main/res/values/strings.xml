@@ -18,4 +18,10 @@
     <string name="feeding_notification_empty">Nog geen voeding geregistreerd</string>
     <string name="feeding_notification_open">Tik om Voeding te openen</string>
     <string name="feeding_notification_interval">+%1$s u · %2$s</string>
+    <string name="reminders">Herinneringen</string>
+    <string name="reminder_setup">Ontvang gedeelde herinneringen op deze telefoon. Zet dit op beide telefoons aan.</string>
+    <string name="reminder_active">Ingeschakeld op deze telefoon. Laatste synchronisatie</string>
+    <string name="reminder_pending">Wacht op synchronisatie</string>
+    <string name="reminder_exact">Voor meldingen op tijd geef je BabyTime toegang tot ‘Alarmen en herinneringen’. Zonder toegang kan Android meldingen vertragen.</string>
+    <string name="reminder_settings">Instellingen</string>
 </resources>

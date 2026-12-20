@@ -1560,3 +1560,25 @@ img.brand-mark {
   .pumping-range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pumping-range > button { align-self: stretch; }
 }
+
+/* Shared reminders */
+html:not(.babytime-reminders) .reminder-settings { display: none; }
+.reminder-page .reminder-fields { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.reminder-fields .span-2 { grid-column: 1 / -1; }
+.reminder-fields label, .reminder-fields input { min-width: 0; }
+.reminder-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 0; border-top: 1px solid var(--border); }
+.reminder-row > div:first-child { flex: 1 1 12rem; overflow-wrap: anywhere; }
+.reminder-row strong { font-size: 1.08rem; }
+.reminder-row time { color: var(--primary-strong); font-weight: 600; }
+.reminder-page .app-alert { margin-top: 1rem; }
+@media (max-width: 36rem) {
+  .reminder-page .reminder-fields { grid-template-columns: minmax(0, 1fr); }
+}
+.reminder-page > .feeding-page-heading, .reminder-page > p { margin-bottom: 0; }
+.reminder-page .feeding-page-heading .btn { margin-inline-start: auto; }
+.reminder-page .reminder-fields { margin-top: 1rem; }
+.reminder-fields .feeding-editor-actions { margin-top: 0; }
+.reminder-fields label { display: flex; flex-direction: column; gap: .35rem; }
+.reminder-page .pumping-history .feeding-page-heading { border: 0; margin-bottom: 0; }
+.reminder-page .pumping-history p { margin-bottom: 0; }
+.reminder-row:last-child { padding-bottom: 0; }

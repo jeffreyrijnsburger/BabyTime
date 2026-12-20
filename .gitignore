@@ -21,3 +21,5 @@ BabyTime.Web/wwwroot/uploads/**
 *.keystore
 *.p12
 *.pfx
+
+BabyTime.Android/build/

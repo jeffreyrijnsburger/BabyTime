@@ -67,3 +67,9 @@ if (navigator.wakeLock) {
   document.addEventListener("visibilitychange", updateFeedingScreenLock);
   updateFeedingScreenLock();
 }
+
+window.babyTimeReminderChanged = () => {
+    if (document.documentElement.classList.contains("babytime-reminders")) {
+        window.location.href = "babytime://refresh-reminders";
+    }
+};

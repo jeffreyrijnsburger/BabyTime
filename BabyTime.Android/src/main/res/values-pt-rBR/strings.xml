@@ -18,4 +18,10 @@
     <string name="feeding_notification_empty">Ainda não há mamadas registradas</string>
     <string name="feeding_notification_open">Toque para abrir Mamadas</string>
     <string name="feeding_notification_interval">+%1$s h · %2$s</string>
+    <string name="reminders">Lembretes</string>
+    <string name="reminder_setup">Receba lembretes compartilhados neste celular. Ative nos dois celulares.</string>
+    <string name="reminder_active">Ativado neste celular. Última sincronização</string>
+    <string name="reminder_pending">Aguardando sincronização</string>
+    <string name="reminder_exact">Permita alarmes e lembretes para evitar atrasos do Android.</string>
+    <string name="reminder_settings">Configurações</string>
 </resources>

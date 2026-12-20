@@ -138,3 +138,10 @@ In **Settings**, choose **Page to open after sign-in** and an **Accent color**, 
 ![Account settings showing the start page, accent color and device management](screenshots/settings.png)
 
 [Android installation and build guide](../BabyTime.Android/README.md) · [Sign-in screen](screenshots/sign-in.png)
+
+
+## Shared reminders
+
+Open **Reminders**. Enter a title, select a future date and time in Amsterdam time and choose a repeat option. Choose **Save**. Both caregivers see the same schedule. Use the pencil to update a reminder or the bin to remove it for both caregivers, including future repetitions.
+
+Choose **Notifications on this phone** on each Android phone. See [shared reminder setup and sync timing](../BabyTime.Android/README.md#shared-reminders) for permissions and background delivery.

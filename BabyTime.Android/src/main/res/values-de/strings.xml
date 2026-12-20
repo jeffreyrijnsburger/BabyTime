@@ -18,4 +18,10 @@
     <string name="feeding_notification_empty">Noch keine Stillmahlzeit erfasst</string>
     <string name="feeding_notification_open">Tippen, um Stillen zu öffnen</string>
     <string name="feeding_notification_interval">+%1$s Std. · %2$s</string>
+    <string name="reminders">Erinnerungen</string>
+    <string name="reminder_setup">Gemeinsame Erinnerungen auf diesem Gerät erhalten. Auf beiden Geräten aktivieren.</string>
+    <string name="reminder_active">Auf diesem Gerät aktiv. Letzte Synchronisierung</string>
+    <string name="reminder_pending">Warte auf Synchronisierung</string>
+    <string name="reminder_exact">Erlaube Alarme und Erinnerungen, damit Android die Benachrichtigungen nicht verzögert.</string>
+    <string name="reminder_settings">Einstellungen</string>
 </resources>
