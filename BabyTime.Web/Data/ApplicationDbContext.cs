@@ -26,6 +26,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<FeedingSession> FeedingSessions => Set<FeedingSession>();
 
     public DbSet<PumpingSession> PumpingSessions => Set<PumpingSession>();
+    public DbSet<SharedReminder> SharedReminders => Set<SharedReminder>();
 
     public DbSet<WeightMeasurement> WeightMeasurements => Set<WeightMeasurement>();
 

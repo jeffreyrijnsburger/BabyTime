@@ -18,4 +18,10 @@
     <string name="feeding_notification_empty">Aucune tétée enregistrée</string>
     <string name="feeding_notification_open">Touchez pour ouvrir Tétées</string>
     <string name="feeding_notification_interval">+%1$s h · %2$s</string>
+    <string name="reminders">Rappels</string>
+    <string name="reminder_setup">Recevez les rappels partagés sur ce téléphone. Activez-les sur les deux appareils.</string>
+    <string name="reminder_active">Activé sur ce téléphone. Dernière synchronisation</string>
+    <string name="reminder_pending">En attente de synchronisation</string>
+    <string name="reminder_exact">Autorisez les alarmes et rappels pour éviter les retards de notification.</string>
+    <string name="reminder_settings">Réglages</string>
 </resources>

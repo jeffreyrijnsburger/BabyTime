@@ -30,6 +30,14 @@ Log the milk expressed on each side with the session duration and a note. Use th
 
 ![Pumping log with per-side volumes, duration, notes and totals](pumping.png)
 
+## Shared reminders
+
+This Dutch mobile preview shows a daily reminder to read aloud at 19:00. Both caregivers can change the schedule. [Set up reminders on both phones](../user-guide.md#shared-reminders)
+
+<p align="center">
+  <img src="reminders-mobile.png" width="360" alt="Dutch reminder form and an upcoming daily reading reminder at 19:00">
+</p>
+
 ## Growth and temperature
 
 Weight, length and temperature have dedicated screens with charts, date ranges and PDF exports.

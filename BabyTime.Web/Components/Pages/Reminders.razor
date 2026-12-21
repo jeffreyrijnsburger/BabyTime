@@ -1,0 +1,199 @@
+@page "/herinneringen"
+@attribute [Authorize]
+@inject UiText T
+@inject IDbContextFactory<ApplicationDbContext> Factory
+@inject TimeProvider Clock
+@inject ILogger<Reminders> Logger
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>@T["Reminders"]</PageTitle>
+<div class="pumping-page reminder-page">
+    <header class="feeding-page-heading">
+        <h1>@T["Reminders"]</h1>
+        <a class="btn btn-soft reminder-settings" href="babytime://reminders" data-enhance-nav="false">@T["ReminderDevice"]</a>
+    </header>
+    <p>@T["ReminderShared"]</p>
+    <section class="feeding-surface">
+        <h2 tabindex="-1" @ref="heading">@T[editing is null ? "ReminderAdd" : "ReminderEdit"]</h2>
+        <form @onsubmit="Save" @onsubmit:preventDefault>
+            <fieldset disabled="@busy" class="feeding-editor-fields reminder-fields">
+                <label class="span-2">@T["Title"]
+                    <input class="form-control" required maxlength="100" @bind="title" @bind:event="oninput" />
+                </label>
+                <label>@T["PumpingDate"]
+                    <input class="form-control" type="datetime-local" required @bind="local" />
+                </label>
+                <label>@T["ReminderRepeat"]
+                    <select class="form-select" @bind="repeat">
+                        @foreach (var value in Enum.GetValues<ReminderRepeat>())
+                        {
+                            <option value="@value">@T["Reminder" + value]</option>
+                        }
+                    </select>
+                </label>
+                <div class="feeding-editor-actions span-2">
+                    <button class="btn feeding-add" type="submit">@T["Save"]</button>
+                    @if (editing is not null)
+                    {
+                        <button class="btn btn-soft" type="button" @onclick="Reset">@T["Cancel"]</button>
+                    }
+                </div>
+            </fieldset>
+        </form>
+        @if (error is not null)
+        {
+            <div class="app-alert app-alert-error" role="alert">@error</div>
+        }
+        @if (notice is not null)
+        {
+            <div class="app-alert app-alert-success" role="status">@notice</div>
+        }
+    </section>
+    <section class="feeding-surface pumping-history">
+        <div class="feeding-page-heading">
+            <h2>@T["ReminderUpcoming"]</h2>
+            <button type="button" class="btn btn-soft" disabled="@busy" @onclick="Reload">@T["Refresh"]</button>
+        </div>
+        @if (rows.Count == 0) { <p>@T["ReminderEmpty"]</p> }
+        @foreach (var (row, next) in rows)
+        {
+            <article class="reminder-row" @key="row.Id">
+                <div>
+                    <strong>@row.Title</strong>
+                    <div><time datetime="@next.ToString("O")">@FeedingTime.Local(next).ToString("g")</time> · @T["Reminder" + row.Repeat]</div>
+                </div>
+                @if (pending?.Id == row.Id)
+                {
+                    <div class="feeding-delete-confirm">
+                        <p>@T["ReminderDelete"]</p>
+                        <button class="btn feeding-danger" disabled="@busy" @onclick="Delete">@T["Delete"]</button>
+                        <button class="btn btn-soft" disabled="@busy" @onclick="() => pending = null">@T["Cancel"]</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="weight-actions">
+                        <RecordActionButton Disabled="busy" OnClick="() => Edit(row, next)" />
+                        <RecordActionButton Icon="trash" Disabled="busy" OnClick="() => pending = row" />
+                    </div>
+                }
+            </article>
+        }
+    </section>
+</div>
+
+@code {
+    private List<(SharedReminder Row, DateTimeOffset Next)> rows = [];
+    private SharedReminder? editing, pending;
+    private string title = "";
+    private DateTime local;
+    private ReminderRepeat repeat;
+    private bool busy;
+    private string? notice, error;
+    private ElementReference heading;
+    private readonly PeriodicTimer timer = new(TimeSpan.FromSeconds(30));
+
+    protected override async Task OnInitializedAsync()
+    {
+        Reset();
+        await Reload();
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) _ = Watch();
+        return Task.CompletedTask;
+    }
+
+    private async Task Watch()
+    {
+        while (await timer.WaitForNextTickAsync())
+        {
+            if (busy) continue;
+            try { await Load(); StateHasChanged(); }
+            catch (Exception ex) { Logger.LogWarning(ex, "Reminder refresh failed"); }
+        }
+    }
+
+    public ValueTask DisposeAsync() { timer.Dispose(); return ValueTask.CompletedTask; }
+
+    private void Reset()
+    {
+        title = "";
+        var time = FeedingTime.Local(Clock.GetUtcNow()).AddHours(1);
+        local = new DateTime(time.Year, time.Month, time.Day, time.Hour, time.Minute, 0);
+        repeat = ReminderRepeat.Once;
+        editing = pending = null;
+        notice = error = null;
+    }
+
+    private async Task Edit(SharedReminder row, DateTimeOffset next)
+    {
+        Reset();
+        editing = row;
+        title = row.Title;
+        local = FeedingTime.Local(next);
+        repeat = row.Repeat;
+        await heading.FocusAsync();
+    }
+
+    private async Task Load()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var now = Clock.GetUtcNow();
+        var items = await ReminderSchedule.Active(db, now).ToListAsync();
+        rows = items.Select(r => (Row: r, Next: ReminderSchedule.Next(r, now)!.Value)).OrderBy(x => x.Next).ToList();
+    }
+
+    private Task Reload() => Run(null);
+    private Task Save() => Run(false);
+    private Task Delete() => Run(true);
+
+    private async Task Run(bool? delete)
+    {
+        if (busy) return;
+        busy = true;
+        error = notice = null;
+        try
+        {
+            if (delete.HasValue)
+            {
+                await using var db = await Factory.CreateDbContextAsync();
+                if (delete.Value)
+                {
+                    db.Remove(pending!);
+                }
+                else
+                {
+                    var start = ReminderSchedule.Start(title, local, repeat, Clock.GetUtcNow());
+                    var row = new SharedReminder { Id = editing?.Id ?? Guid.NewGuid(), Title = title.Trim(),
+                        StartsAt = start, Repeat = repeat, Revision = (editing?.Revision ?? 0) + 1 };
+                    if (editing is null) db.Add(row);
+                    else db.Update(row).Property(r => r.Revision).OriginalValue = editing.Revision;
+                }
+                await db.SaveChangesAsync();
+                if (!delete.Value || editing?.Id == pending?.Id) Reset();
+                pending = null;
+                notice = T[delete.Value ? "Deleted" : "Saved"];
+                try { await JS.InvokeVoidAsync("babyTimeReminderChanged"); }
+                catch (JSException) { /* Older clients sync when they resume. */ }
+            }
+            await Load();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            Reset();
+            error = T["ReminderConflict"];
+            await Load();
+        }
+        catch (ArgumentException ex) when (ex.Message is "ReminderInvalid" or "ReminderFuture" or "FeedingInvalidTime")
+        { error = T[ex.Message]; }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not load or update shared reminders");
+            error = T[delete is null || notice is not null ? "ErrorUpdating" : "ErrorSaving"];
+        }
+        finally { busy = false; }
+    }
+}

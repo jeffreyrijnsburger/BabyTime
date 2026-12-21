@@ -41,11 +41,13 @@ public final class MainActivity extends Activity {
     private static final String HOST = "baby.infamust.com";
     private static final int PICK_FILE = 41;
     private static final int NOTIFICATION_PERMISSION = 42;
+    private static final int REMINDER_PERMISSION = 43;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable refreshFeeding = new Runnable() {
         @Override public void run() {
             FeedingNotification.refresh(MainActivity.this, () -> true, null);
+            ReminderSync.refresh(MainActivity.this);
             main.postDelayed(this, 20000);
         }
     };
@@ -72,7 +74,7 @@ public final class MainActivity extends Activity {
 
         notificationDestination = state == null ? null : state.getString("notification_destination");
         notificationBaby = state == null ? 0 : state.getInt(FeedingNotification.BABY);
-        String initialDestination = feedingDestination(getIntent());
+        String initialDestination = notificationTarget(getIntent());
         if (initialDestination != null) notificationDestination = initialDestination;
 
         website = new WebView(this);
@@ -106,7 +108,7 @@ public final class MainActivity extends Activity {
     private void configureWebsite() {
         WebSettings settings = website.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " BabyTimeAndroid/1.3.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " BabyTimeAndroid/1.5.0");
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -133,6 +135,16 @@ public final class MainActivity extends Activity {
                     }
                     return true;
                 }
+                if (request.isForMainFrame() && view.getUrl() != null && isBabyTime(Uri.parse(view.getUrl()))) {
+                    if ("babytime://reminders".equals(target.toString())) {
+                        if (request.hasGesture()) configureReminders();
+                        return true;
+                    }
+                    if ("babytime://refresh-reminders".equals(target.toString())) {
+                        ReminderSync.refresh(MainActivity.this);
+                        return true;
+                    }
+                }
                 if (isBabyTime(target)) return false;
                 if (request.isForMainFrame() && ("https".equals(target.getScheme()) || "http".equals(target.getScheme()))) {
                     try {
@@ -150,11 +162,12 @@ public final class MainActivity extends Activity {
                 if (!isBabyTime(page)) return;
                 if ("/inloggen".equals(page.getPath())) {
                     FeedingNotification.clear(MainActivity.this);
+                    if (ReminderSync.subscribed(MainActivity.this)) ReminderSync.disable(MainActivity.this);
                     browserSignIn.offerOnce();
                 } else {
-                    if ("/voeding".equals(page.getPath())) notificationDestination = null;
+                    if ("/voeding".equals(page.getPath()) || "/herinneringen".equals(page.getPath())) notificationDestination = null;
                     browserSignIn.websiteSignedIn();
-                    view.evaluateJavascript("document.documentElement.classList.add('babytime-notifications')", null);
+                    view.evaluateJavascript("document.documentElement.classList.add('babytime-notifications','babytime-reminders')", null);
                     FeedingNotification.refresh(MainActivity.this, () -> true, null);
                 }
             }
@@ -251,6 +264,53 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void configureReminders() {
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(R.string.reminders)
+            .setNegativeButton(android.R.string.cancel, null);
+        if (!ReminderSync.subscribed(this)) {
+            dialog.setMessage(R.string.reminder_setup)
+                .setPositiveButton(R.string.feeding_notification_enable, (d, w) -> {
+                    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, REMINDER_PERMISSION);
+                    else activateReminders();
+                });
+        } else {
+            long last = ReminderSync.lastSync(this);
+            String time = last == 0 ? getString(R.string.reminder_pending)
+                : java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                    .format(new java.util.Date(last));
+            dialog.setMessage(getString(R.string.reminder_active) + " · " + time)
+                .setNeutralButton(R.string.feeding_notification_disable, (d, w) -> ReminderSync.disable(this));
+            if (!ReminderAlarm.enabled(this) || !ReminderAlarm.exact(this))
+                dialog.setPositiveButton(R.string.reminder_settings, (d, w) -> activateReminders());
+            else dialog.setPositiveButton(android.R.string.ok, null);
+        }
+        dialog.show();
+    }
+
+    private void activateReminders() {
+        if (!ReminderAlarm.enabled(this)) {
+            new AlertDialog.Builder(this).setMessage(R.string.feeding_notification_blocked)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.reminder_settings, (d, w) ->
+                    startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()))).show();
+            return;
+        }
+        ReminderSync.enable(this);
+        if (!ReminderAlarm.exact(this)) {
+            new AlertDialog.Builder(this).setMessage(R.string.reminder_exact)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.reminder_settings, (d, w) -> {
+                    Intent settings = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:" + getPackageName()));
+                    try { startActivity(settings); }
+                    catch (ActivityNotFoundException ex) { showMessage(R.string.reminder_exact); }
+                }).show();
+        } else showMessage(R.string.reminder_pending);
+    }
+
     private void configureFeedingNotification(int baby) {
         int selected = FeedingNotification.selectedBaby(this);
         AlertDialog.Builder dialog = new AlertDialog.Builder(this)
@@ -291,6 +351,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REMINDER_PERMISSION) { activateReminders(); return; }
         if (requestCode != NOTIFICATION_PERMISSION || notificationBaby <= 0) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             FeedingNotification.enable(this, notificationBaby);
@@ -300,7 +361,8 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private static String feedingDestination(Intent intent) {
+    private static String notificationTarget(Intent intent) {
+        if (intent != null && ReminderSync.OPEN.equals(intent.getAction())) return "https://" + HOST + "/herinneringen";
         if (intent == null || !FeedingNotification.OPEN.equals(intent.getAction())) return null;
         int baby = intent.getIntExtra(FeedingNotification.BABY, 0);
         return "https://" + HOST + "/voeding" + (baby > 0 ? "?baby=" + baby : "");
@@ -320,6 +382,7 @@ public final class MainActivity extends Activity {
             FeedingNotification.enable(this, notificationBaby);
             notificationBaby = 0;
         }
+        ReminderSync.schedule(this);
         FeedingNotification.schedule(this);
         main.removeCallbacks(refreshFeeding);
         main.post(refreshFeeding);
@@ -327,7 +390,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        String destination = feedingDestination(intent);
+        String destination = notificationTarget(intent);
         if (destination != null) {
             if (!destination.equals(website.getUrl())) {
                 notificationDestination = destination;
@@ -349,6 +412,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() {
         main.removeCallbacks(refreshFeeding);
         CookieManager.getInstance().flush();
+        ReminderSync.refresh(this);
         FeedingNotification.refresh(this, () -> true, null);
         super.onPause();
     }

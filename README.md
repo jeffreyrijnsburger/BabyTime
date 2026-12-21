@@ -17,6 +17,7 @@ BabyTime is a self-hosted dashboard for two parents to share feeding logs, growt
 | Feeding | Time the left and right sides in one session, add past feeds manually and record spit-up, diapers and notes. | [Feeding walkthrough](docs/user-guide.md#feeding) |
 | Next feeding | See suggested times from 3 to 5 hours after the last feeding started. Keep those times in an ongoing Android notification. | [Notification walkthrough](docs/user-guide.md#show-the-next-feeding-in-notifications) |
 | Pumping | Save the milk expressed on each side in milliliters, record duration and a note, and review the session history and totals. | [Pumping walkthrough](docs/user-guide.md#pumping) |
+| Shared reminders | Schedule a one-time or repeating reminder for both caregivers. Each phone can receive its own notification. | [Reminder setup](docs/user-guide.md#shared-reminders) |
 | Weight, length and temperature | Log each measurement on its own page. Review charts and history with preset or custom date ranges. | [Measurement walkthrough](docs/user-guide.md#weight-length-and-temperature) |
 | Baby profiles and dashboard | Keep separate baby profiles with birth dates, due dates and notes. See age or pregnancy progress, shared memos and upcoming tasks. | [Dashboard and profiles](docs/user-guide.md#dashboard-and-baby-profiles) |
 | Checklist and purchases | Assign tasks and track due dates. Keep a shopping list with prices, quantities and purchase status. | [Planning walkthrough](docs/user-guide.md#checklist-and-purchases) |

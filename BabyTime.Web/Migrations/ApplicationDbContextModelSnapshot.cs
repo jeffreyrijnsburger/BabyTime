@@ -520,6 +520,32 @@ namespace BabyTime.Migrations
                     b.ToTable("RelatedLinks");
                 });
 
+            modelBuilder.Entity("BabyTime.Models.SharedReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Repeat")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SharedReminders");
+                });
+
             modelBuilder.Entity("BabyTime.Models.TrustedAndroidDevice", b =>
                 {
                     b.Property<Guid>("Id")

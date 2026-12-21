@@ -12,6 +12,14 @@ Open **Feeding**, select the baby and choose **Feeding notification**. Choose **
 
 The guide includes a screenshot of the feeding timer in the mobile web interface and steps for device approval and account settings. [Android walkthrough](../docs/user-guide.md#android-and-account-settings)
 
+## Shared reminders
+
+Use Android 1.5.0 or later with BabyTime Web 0.7.17 or later. Each caregiver signs in on their own phone, opens **Reminders → Notifications on this phone** and chooses **Turn on**. Allow notifications and, if offered, alarms and reminders. Reopen this control to check the last successful sync or disable alerts on this device. Turning off notifications on one phone leaves the shared list and the other phone unchanged.
+
+Choose a title and a future date and time in Amsterdam time. Set the reminder to run once, daily, weekly, or every two, three or four hours. Daily and weekly times follow the clock in Amsterdam. Hourly repeats follow elapsed time. Editing or deleting a reminder changes the schedule for both caregivers.
+
+The app schedules downloaded alerts on the device. It requests a sync after changes, while active and periodically in the background. Android controls when background jobs run. Changes, cancellations and short-notice reminders can arrive late. For a reminder needed soon, open BabyTime on both phones and check the last sync time. If notifications or exact alarms are restricted, check the device settings. A phone that is offline can still show an old reminder until it receives a cancellation. Signing out clears local reminders. Sign in and enable them again to resume.
+
 ## Change the language
 
 On Android 13 and later, open the system language settings for BabyTime to choose the language used by native notifications and prompts. Use the language menu inside BabyTime to change the dashboard language. The app supports Dutch, English, Spanish, French, German, Brazilian Portuguese and Simplified Chinese.

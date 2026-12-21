@@ -18,4 +18,10 @@
     <string name="feeding_notification_empty">Aún no se ha registrado ninguna toma</string>
     <string name="feeding_notification_open">Toca para abrir Alimentación</string>
     <string name="feeding_notification_interval">+%1$s h · %2$s</string>
+    <string name="reminders">Recordatorios</string>
+    <string name="reminder_setup">Recibe recordatorios compartidos en este teléfono. Actívalos en ambos.</string>
+    <string name="reminder_active">Activado en este teléfono. Última sincronización</string>
+    <string name="reminder_pending">Esperando sincronización</string>
+    <string name="reminder_exact">Permite alarmas y recordatorios para evitar retrasos de Android.</string>
+    <string name="reminder_settings">Ajustes</string>
 </resources>

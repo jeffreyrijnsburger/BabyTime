@@ -18,4 +18,10 @@
     <string name="feeding_notification_empty">尚无喂奶记录</string>
     <string name="feeding_notification_open">点按打开喂养页面</string>
     <string name="feeding_notification_interval">+%1$s 小时 · %2$s</string>
+    <string name="reminders">提醒</string>
+    <string name="reminder_setup">在此手机上接收共享提醒。请在两部手机上都开启。</string>
+    <string name="reminder_active">此手机已开启。上次同步</string>
+    <string name="reminder_pending">等待同步</string>
+    <string name="reminder_exact">请允许闹钟和提醒权限，否则通知可能延迟。</string>
+    <string name="reminder_settings">设置</string>
 </resources>
